@@ -33,8 +33,9 @@ User instantly lands on:   http://SERVERNAME:5000/   (your real app)
    show Online / Down status and response time
 
 > ⚠️ **The dashboard must be running for clicks to be counted.** If it is
-> stopped, the short links stop working too. On the server, set it up to
-> start automatically (see "Start automatically" below).
+> stopped, the short links stop working too. On our server it runs as a
+> Windows service, so it starts by itself (see **"Running as a Windows service
+> (NSSM)"** below).
 >
 > ⚠️ Clicks are only counted when people use the **short** link. If someone
 > opens the destination address directly, that visit is not counted.
@@ -105,8 +106,8 @@ link a **start command**. It then gets a **Start** button next to its status,
 and a **Start all down** button appears at the top of the dashboard.
 
 ```
-Reboot  ->  you start the dashboard   (one terminal, by hand)
-        ->  click "Start all down"    (on the dashboard)
+Reboot  ->  the dashboard starts by itself   (Windows service "pck-dashboard")
+        ->  click "Start all down"           (on the dashboard)
         ->  every other app comes back
 ```
 
@@ -117,9 +118,8 @@ Add one `[process:<name>]` section per app at the bottom of `config.ini`:
 ```ini
 [process:my-app]
 link    = my-app
-command = py .\src\app.py
+command = npm run dev
 cwd     = D:\Path\To\my-app
-port    = 9070
 ```
 
 | Key | Meaning |
@@ -128,16 +128,6 @@ port    = 9070
 | `link` | the `/go/<slug>` name of the link this app sits behind |
 | `command` | exactly what you would type in the terminal |
 | `cwd` | the folder you would type it in |
-| `port` | *(optional, recommended)* the port the app listens on. With it, Start refuses to launch over an old copy, and **Restart** can stop that copy first. Without it, Restart can only start |
-
-**Adding a new app — that is all it takes. No code changes:**
-
-1. Add its `[process:<name>]` section to `config.ini`.
-2. Restart the dashboard — `config.ini` is only read at startup.
-3. Make sure the link exists on **Manage links** with a slug that matches
-   `link =` (leaving the short link blank turns `My App` into `my-app`).
-
-The Start and Restart buttons then appear on that link.
 
 **Where to find the slug:** it is the `/go/...` line shown under each link
 name on the dashboard. `http://SERVERNAME:8090/go/my-app` → the slug is
@@ -160,7 +150,8 @@ cwd     = D:\Path\To\my-dashboard\frontend
 ```
 
 > The dashboard itself is deliberately **not** listed — it cannot start
-> itself. It is the one thing you launch by hand after a reboot.
+> itself. It runs as the Windows service `pck-dashboard` instead, which
+> Windows starts at boot (see **"Running as a Windows service (NSSM)"**).
 
 **Pin the port of every Vite app you start this way.** `npm run dev` does not
 guarantee a port: Vite takes 5173 if it is free and otherwise walks up to
@@ -195,18 +186,6 @@ file tells you why it did not.
 > The status check is always **live**, never the last saved result. Right
 > after a reboot the newest stored check is stale and still says "online",
 > which would refuse to start exactly the apps this button exists for.
-
-### What happens when you click Restart
-
-Start never replaces a copy that is already running. To load a new version
-(new files copied to the server), use **Restart**. For each process behind
-the link:
-
-- **with a `port`:** it stops whatever is listening on that port (and its
-  child processes), waits for the port to free up, then starts fresh. It
-  refuses to stop the dashboard itself or a Windows system process.
-- **without a `port`:** there is no way to find the old copy, so it only
-  starts — and the message says so. Add a `port` to fix that.
 
 ### Checking your configuration
 
@@ -260,7 +239,9 @@ netstat -ano | findstr :8090
 > development PC** — that is why this project uses 8090.
 
 ### After changing the port
-- Restart the dashboard (`Ctrl+C`, then `python app.py` again)
+- Restart the dashboard: `Restart-Service pck-dashboard` (Administrator
+  PowerShell). On a PC where it is not a service: `Ctrl+C`, then
+  `python app.py` again
 - **All short links change too** (they contain the port!), so only change
   the port before you start sharing links with users
 - Tell the team the new address: `http://SERVERNAME:<new port>`
@@ -289,6 +270,8 @@ New-NetFirewallRule -DisplayName "Link Watch Dashboard" -Direction Inbound -Prot
    pip install -r requirements.txt
    python app.py
    ```
+   Once it works, stop it and install it as a service so it survives reboots
+   (see **"Running as a Windows service (NSSM)"**)
 4. Add your real links on **Manage links**. If any demo links are showing,
    delete them here — step 2 stops new demo data being created but does not
    remove demo data that already exists (see **How to run** above)
@@ -315,8 +298,12 @@ app.py  collector.py  runner.py  db.py  templates\  static\
 ```
 
 and for `config.ini`, **paste any new settings into the server's existing
-file** rather than replacing it. Then stop the dashboard and start it again —
-Python does not pick up new code while it is running.
+file** rather than replacing it. Then restart the dashboard — Python does not
+pick up new code while it is running:
+
+```powershell
+Restart-Service pck-dashboard      # Administrator PowerShell
+```
 
 > `requirements.txt` has not changed since the first release, so there is
 > normally no need to run `pip install` again.
@@ -327,7 +314,13 @@ Python does not pick up new code while it is running.
 > styling at all — plain black text on white. That is the symptom to look for
 > if the dashboard suddenly looks unformatted after an update.
 
-### Start automatically after a reboot (recommended)
+### Start automatically after a reboot
+
+On our server this is done with **NSSM** — see the next section,
+**"Running as a Windows service (NSSM)"**. The Task Scheduler method below
+still works and is kept for machines where NSSM is not an option.
+
+**Alternative: Task Scheduler**
 1. On the server open **Task Scheduler** → **Create Task…**
 2. **General** tab: name it `Link Watch`, tick **Run whether user is logged
    on or not**
@@ -349,6 +342,147 @@ do after a reboot is click **Start all down** to bring the other apps up.
 
 ---
 
+## Running as a Windows service (NSSM)
+
+*Set up 2026-11-30.* The dashboard runs as the Windows service
+**`pck-dashboard`**, managed by [NSSM](https://nssm.cc) (the "Non-Sucking
+Service Manager"). Windows starts it at boot and NSSM restarts it if it
+crashes — nobody has to open a terminal after a reboot any more.
+
+**Only the dashboard is a service.** The other apps are still started from the
+dashboard's **Start** buttons, exactly as before. Because the dashboard is
+always up, it can always bring the rest back.
+
+### Why this setup (and not Docker)
+
+We looked at putting every project in Docker Compose first, and dropped it:
+
+| Option | Why not |
+|---|---|
+| Docker Desktop | Not supported on Windows Server 2019 (and needs a paid licence at our size) |
+| Linux containers on this server | The server is itself a **VMware VM with nested virtualization turned off**, so neither Hyper-V nor WSL2 can run |
+| A separate Linux VM for Docker | Not available to us |
+| Windows containers | Possible, but 3–5 GB images, no ready-made Python/Node images, and very little help online |
+| Every app as its own NSSM service | Works, but the Start buttons already cover the apps — one service for the dashboard is simpler |
+
+A Linux container would also have broken **Windows (Trusted) authentication
+to SQL Server**, which most of our apps use. A service running as a domain
+account keeps it working with no code changes.
+
+### How it is set up
+
+| Setting | Value | Why |
+|---|---|---|
+| Service name | `pck-dashboard` (display name *PCK Link Watch Dashboard*) | `pck-` prefix so all our services can be listed with `Get-Service pck-*` |
+| NSSM | `C:\Tools\nssm\nssm.exe`, build **2.24-101-g897c7ad** | Installed **once on the server**, not inside any project |
+| Program | `C:\Users\Chayodom.k\AppData\Local\Programs\Python\Python314\python.exe app.py` | Full path, because Python is installed for one user only |
+| Folder | `D:\All Project for PCK\DashBoard Check link` | |
+| Runs as | `HI-GROUP\Chayodom.k` | See "The account" below |
+| Startup type | Automatic | Starts at boot |
+| `AppKillProcessTree` | **`0`** | See "Why AppKillProcessTree = 0" below |
+| Log | `logs\dashboard-service.log` (rotates at 10 MB) | What the dashboard prints — the service has no window |
+| Extra environment | `PYTHONUNBUFFERED=1` | Without it Python holds output back and the log lags behind |
+
+All of this is done by **`install-service.ps1`** in the project folder:
+
+```powershell
+# PowerShell opened with "Run as administrator"
+cd "D:\All Project for PCK\DashBoard Check link"
+powershell -ExecutionPolicy Bypass -File .\install-service.ps1             # install
+powershell -ExecutionPolicy Bypass -File .\install-service.ps1 -Uninstall  # remove
+```
+
+The script asks for the account's Windows password (it is passed to NSSM and
+never saved), stops a copy of the dashboard that was started by hand (only
+that one process — the apps it started keep running), creates the service,
+starts it, and checks that port 8090 answers. If a half-made `pck-dashboard`
+is left over from an earlier attempt, it is removed and recreated.
+
+### The account
+
+The service runs as a **domain user**, not the default LocalSystem, for two
+reasons:
+
+1. **Python is installed per-user** (in `AppData`). Under LocalSystem, `py`
+   cannot find it, and every app the dashboard starts would fail.
+2. **The apps log in to SQL Server with Windows authentication.** Apps started
+   by the dashboard inherit its account, so they connect as that user — just
+   like when they were started from a terminal.
+
+NSSM granted the account the **"Log on as a service"** right automatically
+during setup.
+
+> ⚠ **When the account's password changes, update the service**, or it will
+> fail to start at the next reboot (Administrator PowerShell):
+>
+> ```powershell
+> C:\Tools\nssm\nssm.exe set pck-dashboard ObjectName "HI-GROUP\Chayodom.k" "<new password>"
+> Restart-Service pck-dashboard
+> ```
+>
+> A dedicated service account (one whose password does not expire) would
+> remove this chore — ask IT if that becomes a problem.
+
+### Why `AppKillProcessTree = 0`
+
+When NSSM stops a service it normally kills **every process the service
+started**, too. The apps launched from the Start buttons are children of the
+dashboard, so a plain `Restart-Service pck-dashboard` would take all of them
+down with it. Setting `AppKillProcessTree` to `0` makes NSSM stop only the
+dashboard and leave the apps running.
+
+This setting **does not exist in plain NSSM 2.24** (the 2014 release on the
+main download page). It needs build **2.24-101** or later:
+`https://nssm.cc/release/nssm-2.24-101-g897c7ad.zip` — copy its
+`win64\nssm.exe` to `C:\Tools\nssm\`. `install-service.ps1` checks for this
+before it changes anything.
+
+### Checking it is running
+
+No admin rights needed for any of these:
+
+| How | Command / where | Good result |
+|---|---|---|
+| PowerShell | `Get-Service pck-dashboard` | `Running` |
+| PowerShell, more detail | `Get-CimInstance Win32_Service -Filter "Name='pck-dashboard'" \| Select State, StartMode, StartName` | `Running`, `Auto`, `HI-GROUP\Chayodom.k` |
+| NSSM | `C:\Tools\nssm\nssm.exe status pck-dashboard` | `SERVICE_RUNNING` |
+| Services window | **Win + R** → `services.msc` → *PCK Link Watch Dashboard* | Status *Running*, Startup *Automatic* |
+| Browser | `http://192.168.1.92:8090` | The dashboard loads |
+| Log | `Get-Content "logs\dashboard-service.log" -Tail 20` | Recent `GET ... 200` lines, no tracebacks |
+
+### Day to day
+
+| Task | How (Administrator PowerShell) |
+|---|---|
+| After editing the code or `config.ini` | `Restart-Service pck-dashboard` |
+| Stop / start | `Stop-Service pck-dashboard` / `Start-Service pck-dashboard` |
+| See every setting | `C:\Tools\nssm\nssm.exe edit pck-dashboard` (opens a settings window) |
+
+> **Do not run `py app.py` by hand any more** while the service is running —
+> the second copy fails with "port in use". To run it in a terminal for
+> debugging, `Stop-Service pck-dashboard` first, and start the service again
+> when you are done.
+
+### What changed for the apps
+
+- Apps started from the Start buttons now run **under the service**: no
+  console window appears on the desktop. Their output still goes to
+  `logs\<name>.log`, as before.
+- After a reboot the dashboard is back by itself, but the apps are **not** —
+  click **Start all down**.
+- If an app crashes, nothing restarts it automatically; its row turns Down and
+  you click Start.
+
+### Problems hit during the first install (2026-11-30)
+
+| What happened | Cause | Fix (already in the script) |
+|---|---|---|
+| `Invalid parameter "AppKillProcessTree"` | The plain 2.24 `nssm.exe` was used | Use build 2.24-101; the script now refuses plain 2.24 before touching anything |
+| The script crashed on NSSM's message, after already stopping the dashboard | Windows PowerShell 5.1 turns a native program's stderr into an error, and `$ErrorActionPreference = "Stop"` made that fatal. NSSM writes all its messages (in UTF-16) to stderr | NSSM calls now judge success by exit code only |
+| Dashboard left down after the failed run | The old copy was stopped before the failure | Started it again by hand; the second run of the fixed script succeeded |
+
+---
+
 ## This deployment (Hi-Tech Apparel)
 
 Everything above is generic. This section records how *our* install is set
@@ -356,28 +490,43 @@ up. Links and click history live in `data.db`, which is **excluded by
 `.gitignore`** — so a fresh clone starts with no links at all and this table
 is the record of what to recreate.
 
-**Server:** `192.0.2.10` · dashboard on port **8090** →
-`http://192.0.2.10:8090`
+**Server:** `192.168.1.92` · dashboard on port **8090** →
+`http://192.168.1.92:8090`
 
 | Link (name) | Short link | Port | Started by | Where |
 |---|---|---|---|---|
 | Forming Box | `/go/forming-box` | 5174 | `npm run dev` | `D:\All Project for PCK\Forming Box File\src` |
-| Label Converter Excel | `/go/label-converter` | 5176 | `npm run dev` | `D:\All Project for PCK\Make Excel to Excel\src` |
 | Barcode Label Check | `/go/barcode-label-check` | 5177 | `npm run dev` | `D:\All Project for PCK\Compare PDF Barcode and EXCEL\react-app` |
+| Label Converter Excel | `/go/label-converter` | 5178 | `npm run dev` | `D:\All Project for PCK\Make Excel to Excel\src` |
 | BOM Query Web | `/go/bom-query-web` | 8000 | `python -m uvicorn main:app --port 8000` | `D:\All Project for PCK\BOM Query Web\src` |
-| PPS, ACS, WISDOM | `/go/pps-acs-wisdom-compare` | 8080 | `py .\serve.py` **+** `py -m http.server 8080 --directory dist` | `D:\All Project for PCK\PPS,ACS,WISDOM\DashBoard` (backend) and `D:\All Project for PCK\PPS,ACS,WISDOM\DashBoard\frontend` (frontend) |
+| PPS, ACS, WISDOM | `/go/pps-acs-wisdom-compare` | 8080 (+ backend 5001) | `py .\serve.py` **+** `py -m http.server 8080 --directory dist` | `D:\All Project for PCK\PPS,ACS,WISDOM\DashBoard` (backend) and `D:\All Project for PCK\PPS,ACS,WISDOM\DashBoard\frontend` (frontend) |
+| PO-Tracking | `/go/po-tracking` | 9000 | `py -m uvicorn main:app --app-dir src --host 0.0.0.0 --port 9000` | `D:\All Project for PCK\All_PO_Purchasing` |
+| PO-RM-Tracking | `/go/po-rm-tracking` | 9010 | `py -m uvicorn app.main:app --host 0.0.0.0 --port 9010` | `D:\All Project for PCK\PO-RM-Tracking-Application_Pporn\backend` |
+| Web-Tracking-MyTask | `/go/web-tracking-task` | 9040 | `py -m uvicorn src.app:app --host 192.168.1.92 --port 9040` | `D:\All Project for PCK\Web-Tracking` |
+| OMNI-Receive-Web | `/go/omni-receive-web` | 9070 | `py .\src\app.py` | `D:\All Project for PCK\OMNI-Receive-Web` |
+| News Forum | `/go/news-forum` | 8770 | — | Runs on the owner's **local PC**, not this server. Its link is `127.0.0.1`, so it only works for the owner and the server's health check always reports it Down |
 
-The dashboard itself runs from
-`D:\All Project for PCK\DashBoard Check link` with `py .\app.py`, and is
-deliberately absent from the table — it is the one thing started by hand
-after a reboot.
+The dashboard itself runs from `D:\All Project for PCK\DashBoard Check link`
+and is deliberately absent from the table — since 2026-11-30 it runs as the
+Windows service **`pck-dashboard`** and starts by itself at boot (see
+**"Running as a Windows service (NSSM)"**).
 
-### ⚠ The three Vite ports in that table are not stable
+### Vite ports: pinned since 2026-11-30
 
-Only **8000** and **8080** are fixed, because those commands name their port.
-The three `npm run dev` apps do not: Vite takes 5173 if free and otherwise
-walks upward, so **the port each app gets depends on the order they were
-started in.** Observed on 2026-09-14, within a single afternoon:
+All three Vite apps now have their own port fixed in `vite.config.js`:
+**Forming Box 5174, Barcode 5177, Label Converter 5178**, and the dashboard
+links match. Before that, Barcode and Label Converter were *both* set to
+5175, so whichever started second quietly moved to another port.
+
+`strictPort: true` has **not** been added yet. Until it is, a Vite app whose
+port is taken will still drift instead of failing — worth adding to all three.
+
+The history below explains why this mattered.
+
+Originally only **8000** and **8080** were fixed, because those commands name
+their port. The three `npm run dev` apps were not: Vite takes 5173 if free and
+otherwise walks upward, so **the port each app got depended on the order they
+were started in.** Observed on 2026-09-14, within a single afternoon:
 
 ```
 first look    5174 Forming Box   5175 Label Converter   (5177 closed)
@@ -394,7 +543,7 @@ happened here and was only caught by comparing each page's `<title>` against
 the link that pointed to it:
 
 ```
-curl -s http://192.0.2.10:5176/ | findstr /i "<title>"
+curl -s http://192.168.1.92:5176/ | findstr /i "<title>"
 ```
 
 **The fix is to pin the ports**, in each project's own `vite.config.js`:
@@ -403,9 +552,9 @@ curl -s http://192.0.2.10:5176/ | findstr /i "<title>"
 export default { server: { port: 5176, strictPort: true } }
 ```
 
-`strictPort` makes Vite fail loudly rather than drift. Until all three are
-pinned, treat a green row on a Vite link as "something answered", not "the
-right app answered", and re-check the titles after any restart.
+`strictPort` makes Vite fail loudly rather than drift. Until it is set on all
+three, a green row on a Vite link still only means "something answered", not
+"the right app answered" — re-check the titles if a row looks suspicious.
 
 ---
 
@@ -422,11 +571,9 @@ right app answered", and re-check the titles after any restart.
 | `[process:<name>] link` | The `/go/<slug>` name of the link this app is behind | — |
 | `[process:<name>] command` | Exactly what you would type in the terminal to start it | — |
 | `[process:<name>] cwd` | The folder to run that command in | — |
-| `[process:<name>] port` | *(optional)* Port the app listens on — lets Start detect an old copy and Restart stop it | none |
 
-A `[process:...]` section missing `link`, `command` or `cwd`, or with a
-`port` that is not a number, is ignored, with a message at startup saying
-which section was skipped. See **"Start buttons"**
+A `[process:...]` section missing any of the three keys is ignored, with a
+message at startup saying which section was skipped. See **"Start buttons"**
 above for the full explanation.
 
 ---
@@ -589,7 +736,8 @@ daily chart (group by day).
 | `sample_data.py` | Demo data for local testing only |
 | `config.ini` | All settings (port, intervals, sample mode, start commands) |
 | `data.db` | The database file — **this is your data; back it up** |
-| `logs/` | What each started app printed — created on the first Start. Not backed up |
+| `logs/` | What each started app printed — created on the first Start — plus `dashboard-service.log`, the dashboard's own output when it runs as a service. Not backed up |
+| `install-service.ps1` | Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
 | `tests/` | `python -m pytest tests/` — the launcher tests start real processes |
 | `templates/` | The web pages (Jinja2): `base.html` frame, `dashboard.html`, `manage.html`, `edit.html`, `missing.html` |
 | `static/` | The styling — `tokens.css` (colours, both themes), `style.css` (shell, forms, buttons), `components.css` (tiles, dial, table, charts) |
@@ -603,7 +751,11 @@ history are all inside this one file).
 
 | Problem | Fix |
 |---|---|
-| Page doesn't open | Is `python app.py` running? Check the terminal window |
+| Page doesn't open | Is the service running? `Get-Service pck-dashboard`. If it is Stopped, start it (`Start-Service pck-dashboard`, as Administrator) and read `logs\dashboard-service.log` |
+| Service won't start / stops right away | Usually the account password changed — update it (see "The account" under **Running as a Windows service**). Otherwise the reason is at the bottom of `logs\dashboard-service.log` |
+| Service says Running but the page doesn't open | Read `logs\dashboard-service.log` for a Python error, and check nothing else holds port 8090 (`netstat -ano \| findstr :8090`) |
+| "Port already in use" when running `py app.py` by hand | The service is already running the dashboard. Use the service, or `Stop-Service pck-dashboard` first to debug in a terminal |
+| Restarting the service killed all the apps | `AppKillProcessTree` is not `0`. Check with `C:\Tools\nssm\nssm.exe get pck-dashboard AppKillProcessTree`; set it with `... set pck-dashboard AppKillProcessTree 0`. Needs NSSM 2.24-101 or later |
 | "Port already in use" error at start | See "How to check and change the port" above |
 | Link shows Down but works in browser | The server pings the **destination URL** directly — make sure that URL is reachable *from the server itself*, not only from your PC |
 | Clicks not increasing | Users are probably opening the destination directly instead of the short `/go/` link |
