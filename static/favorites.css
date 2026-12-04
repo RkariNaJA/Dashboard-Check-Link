@@ -1,0 +1,140 @@
+/* Link Watch (HI-Tech Apparel) - the search bar, the star on each app
+   tile, the Favorites button in the brand bar, and each link's
+   description and owner. Tokens in tokens.css. */
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden;
+           clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* the Favorites button: a white outline pill on the brand bar */
+.nav .nav-fav {
+  align-self: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 var(--s3);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--r-pill);
+  color: var(--brand-ink);
+}
+.nav .nav-fav::after { display: none; }
+.nav-fav svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.nav .nav-fav:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--brand-ink); }
+.nav .nav-fav.active { background: var(--brand-ink); color: var(--accent); border-color: var(--brand-ink); }
+.nav-fav.active svg { fill: currentColor; }
+.fav-count {
+  font: 600 12px var(--mono);
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.25);
+  text-align: center;
+}
+.nav-fav.active .fav-count { background: var(--accent); color: var(--accent-ink); }
+
+/* the search bar, above the group boxes */
+.finder { margin-bottom: var(--s6); scroll-margin-top: var(--s4); }
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 560px;
+}
+.search > svg {
+  position: absolute; left: 14px;
+  fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round;
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 44px 0 44px;
+  font: 15px var(--sans);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--m-in) var(--m-ease), box-shadow var(--m-in) var(--m-ease);
+}
+.search input::placeholder { color: var(--muted); }
+.search input::-webkit-search-cancel-button { filter: grayscale(1); opacity: .6; cursor: pointer; }
+.search input:hover { border-color: var(--muted); }
+.search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.search kbd {
+  position: absolute; right: 14px;
+  font: 12px var(--mono);
+  color: var(--muted);
+  padding: 1px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  pointer-events: none;
+}
+.search input:focus ~ kbd, .search input:not(:placeholder-shown) ~ kbd { display: none; }
+
+/* searching or showing favorites swaps the group boxes for the results */
+.app-results { display: none; }
+.is-filtering .app-results { display: block; }
+.is-filtering .group-view { display: none; }
+.app[hidden] { display: none; }
+
+/* the star on each tile */
+.app-top-end { display: flex; align-items: center; gap: var(--s2); flex: none; }
+.fav-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  margin: -6px -8px -6px 0;
+  padding: 0;
+  color: var(--wait);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: color var(--m-out) var(--m-ease), background-color var(--m-out) var(--m-ease),
+              transform var(--m-out) var(--m-ease);
+}
+.fav-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.fav-btn:hover { color: var(--accent-mark); background: color-mix(in srgb, var(--accent) 8%, transparent);
+                 transition-duration: var(--m-in); }
+.fav-btn:active { transform: scale(.88); transition-duration: var(--m-press); }
+.fav-btn[aria-pressed="true"] { color: var(--brand-orange); }
+.fav-btn[aria-pressed="true"] svg { fill: currentColor; }
+
+/* in results the tiles come from every group, so each says which */
+.app-grp { display: none; font: 13px var(--mono); color: var(--muted); margin-bottom: 2px; }
+.app-results .app-grp { display: block; }
+
+@media (max-width: 720px) {
+  .nav .nav-fav { padding: 0 var(--s2); }
+  .search { max-width: none; }
+}
+
+/* ---- each link's description and owner ------------------------------ */
+/* Two lines at most on the tile, so the tiles stay even; the pop-up
+   shows the whole sentence. */
+.app-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  margin: 0 0 var(--s2);
+}
+.app-owner {
+  display: inline-flex;
+  align-self: flex-start;
+  font: 500 13px var(--sans);
+  color: var(--bad);
+  margin: 0 0 var(--s2);
+}
+.detail-desc { margin-top: var(--s2); font-size: 15px; color: var(--ink-2); max-width: 60ch; }
+.detail-owner { font-weight: 500; }
+.link-desc { font-size: 13px; font-weight: 400; color: var(--ink-2); margin-top: 2px;
+             letter-spacing: 0; max-width: 28ch; }
+.link-owner { font: 12px var(--mono); font-weight: 400; color: var(--muted); margin-top: 2px;
+              letter-spacing: 0; }

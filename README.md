@@ -43,34 +43,42 @@ User instantly lands on:   http://SERVERNAME:5000/   (your real app)
 Your apps need **no changes at all** — the dashboard never touches them, it just owns the address
 people click.
 
-![The dashboard: 7 of 8 apps online and 1 down, a health donut, and one tile per app with clicks, response time and Start/Restart buttons](docs/images/link-watch-dashboard.jpg)
+![The dashboard in the HI-Tech Apparel theme: 3 of 4 apps online with the down one named, a health donut, the search bar, the group boxes, and one tile per app with its description, a favorite star, clicks and response time](docs/images/link-watch-dashboard.jpg)
 
-<sub>Eight internal tools tracked — the headline and donut say how many are up, and each app gets a
-tile with its status, response time, clicks today and all-time, how many different people, and a
-14-day bar chart. Down apps come first. Click a tile for its detail pop-up: uptime, a strip of
-recent health checks, and Start/Restart. The destination addresses are blurred; the `/go/` short
-names are not secret.</sub>
+<sub>The dashboard with the demo data (`sample_mode`), addresses blurred. The orange-to-red brand bar holds the
+**★ Favorites** button. Under the **HI-Tech Apparel System Status** title, one line says how many
+apps are up, and every app that is down gets a red tag. Below that are the search bar, one box per
+group, and, for the open group, a tile per app. Each tile shows what the app is for, and a down app
+also shows whom to contact. Down apps come first.</sub>
 
 ---
 
 ## What the dashboard shows
 
-Across the top, a **fleet health dial** shows at a glance what share of your links are answering
-right now, next to the running totals — links tracked, online, down, clicks today, clicks all-time.
-The **Down** tile turns red the moment anything stops answering.
+The page starts with the **HI-Tech Apparel System Status** title and a status line underneath, for
+example *● 3 of 4 apps online*. Every app that is down gets its own red tag next to it. Beside them
+are a **health donut** and the running totals: online, down, clicks today, clicks all-time.
 
-Then one row per link:
+Under that is a **search bar**, then **one box per group** (team). A group with a down app is lit
+red even while it is closed. Click a group to open its apps as tiles:
 
-| Column | Meaning |
+| On each tile | Meaning |
 |---|---|
-| **Status** | 🟢 Online / 🔴 Down — rechecked on a timer (`check_interval_minutes`, 30 by default), with a **Start** button beside it when the app is down |
-| **Response** | how fast the link answered, in milliseconds, with a small meter beside the number |
-| **Today** | clicks today / how many different people today |
-| **Total** | all-time clicks / all-time different people |
-| **Last 14 days** | a 14-day bar chart of clicks per day — today's bar is highlighted |
-| **Last checked** | when the last health check ran |
+| **Status** | 🟢 Online / 🔴 Down: rechecked on a timer (`check_interval_minutes`, 30 by default) |
+| **☆ star** | tap to make it a favorite. It fills orange, and the app is kept in **★ Favorites** |
+| **Name and description** | what the app is called, and in a sentence what it is for |
+| **Contact** | shown only while the app is down: its owner, so people know whom to call |
+| **Response** | how fast the link answered, in milliseconds |
+| **Today / Total** | clicks / how many different people, today and all-time |
+| **14-day chart** | clicks per day, with today's bar in orange |
+| **Start / Restart** | for apps with a start command in `config.ini` |
 
-The page refreshes itself every minute, and **Check now** forces an immediate health check.
+Click a tile for its **detail pop-up**. It shows the full description, the owner, the short link
+with a Copy button, uptime, a strip of the last 48 health checks, and a bigger click chart.
+
+The page refreshes itself every minute and keeps your search and Favorites view. It never reloads
+while a pop-up is open or while you are typing a search. **Check now** forces an immediate health
+check.
 
 ---
 
@@ -87,24 +95,35 @@ The page refreshes itself every minute, and **Check now** forces an immediate he
   its status, plus **Start all down** to bring everything back in one click. It refuses to start
   something that is already answering, so you can never end up with two copies fighting over the
   same port.
+- **Search** — type in the search bar, or press `/` from anywhere on the page, to find an app
+  across every group. It matches the name, the description, the group, the owner and the `/go/`
+  short name. `Esc` clears it.
+- **Favorites** — tap the ☆ on any app, then use **★ Favorites** at the top right to see only those
+  apps. The list is kept in each person's own browser, so there is no login and everyone has their
+  own. It does not follow someone to another PC or browser.
+- **A description and an owner for every link** — both optional, set on **Manage links**. The
+  description tells users what an app is for, and the owner tells them whom to call when it is
+  down.
 - **Pause without breaking bookmarks** — a paused link stops counting and checking but keeps
   forwarding, so nobody's saved link dies.
 - **Tiny, backup-friendly storage** — one SQLite file, `data.db`. Storing one row per day + IP
   instead of one row per click keeps it small forever.
 - **Reads on any screen** — on a phone or a narrow window the table stops being a table: each link
   becomes its own card carrying its column labels, so nothing has to be scrolled sideways.
-- **Light and dark** — the dashboard follows the Windows theme setting automatically. No toggle to
-  find, nothing to configure.
-- **No internet needed** — plain HTML + CSS pages, no JS framework, no CDN, no web fonts. Every
-  font ships with Windows and the tab icon is inlined, so nothing is ever fetched from outside.
-  Works on a server with no outside access.
+- **HI-Tech Apparel corporate theme** — white pages, an orange-to-red brand bar and orange
+  accents. Every colour is a token in one file (`static/tokens.css`). Red on the page always means
+  "down" and always comes with a dot and a word, so status is never shown by colour alone.
+- **No internet needed** — plain HTML + CSS pages with a few small inline scripts. No JS framework,
+  no CDN. The fonts are bundled in `static/fonts`, and the tab icon is inlined, so nothing is ever
+  fetched from outside. Works on a server with no outside access.
 
 ---
 
-![Manage links: add a link, copy its short link, pause or delete it](docs/images/link-watch-manage.jpg)
+![Manage links: add a link with its group, description and owner, copy its short link, edit, pause or delete it](docs/images/link-watch-manage.jpg)
 
-<sub>**Manage links** — add a destination, get a short link to share, and pause or delete it later.
-The server address in each short link is blurred; the `/go/` part is what makes them readable.</sub>
+<sub>**Manage links** (demo data, addresses blurred): add a destination with an optional group, description and owner,
+get a short link to share, and edit, pause or delete it later. Each link's description and owner
+show under its name.</sub>
 
 ---
 
@@ -150,8 +169,9 @@ the real server.
 | **The app** | [`app.py`](app.py) — pages, the `/go/<slug>` counting redirect, the scheduler |
 | **Health checks** | [`collector.py`](collector.py) — pings every link, saves status + response time |
 | **Start / Restart buttons** | [`runner.py`](runner.py) — launches the app behind a link, detached, output to `logs/`; with a `port` it refuses to start over an old copy, and Restart stops that copy first |
-| **Storage** | [`db.py`](db.py) — 3 tables: `links`, `daily_hits` (per day + IP), `checks` (kept 30 days) |
-| **Look and feel** | [`static/`](static) — `tokens.css` (every colour, both themes), `style.css` (page shell, forms, buttons), `components.css` (stat tiles, health dial, link table, charts) |
+| **Storage** | [`db.py`](db.py) — `links` (name, short name, destination, group, description, owner), `daily_hits` (per day + IP), `checks` (kept 30 days), `job_runs`. New columns are added to an existing `data.db` automatically on start |
+| **Look and feel** | [`static/`](static) — `tokens.css` (every colour of the HI-Tech Apparel theme), `style.css` (brand bar, page shell, forms, buttons), `components.css` (stat tiles, health dial, tables, app tiles, charts), `favorites.css` (search bar, stars, Favorites button, descriptions), `detail.css` (the app pop-up) |
+| **Search and favorites** | the script at the bottom of [`templates/dashboard.html`](templates/dashboard.html) filters the tiles in the browser; favorites are saved in the browser's `localStorage`, not on the server |
 | **Settings** | [`config.ini`](config.ini) — port, check interval, timeout, SSL verification, sample mode, start commands |
 | **Tests** | [`tests/`](tests) — `python -m pytest tests/` (the launcher tests spawn real processes) |
 
@@ -163,7 +183,7 @@ changes every short link, so pick it before sharing links with people.
 ## Documentation
 
 **[docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md)** — the full guide: adding and checking
-links, changing the port (and checking it is free), opening the firewall, deploying to the server,
+links, search and favorites, changing the port (and checking it is free), opening the firewall, deploying to the server,
 starting automatically after a reboot, every `config.ini` setting, how the counting and health
 checks work internally, the database design, and troubleshooting.
 

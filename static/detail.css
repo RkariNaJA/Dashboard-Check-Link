@@ -30,13 +30,13 @@ dialog.detail {
   border-radius: var(--r-lg);
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  box-shadow: 0 24px 64px rgba(41, 30, 22, .22);
   overflow: auto;
   overflow-x: hidden;
 }
 dialog.detail:focus-visible { outline: none; }   /* focus goes to its controls */
 dialog.detail::backdrop {
-  background: rgba(4, 4, 14, .72);
+  background: rgba(31, 26, 23, .45);
   backdrop-filter: blur(3px);
 }
 dialog.detail[open] { animation: detail-in 200ms var(--m-ease); }

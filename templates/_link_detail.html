@@ -23,6 +23,7 @@
             {%- elif r.check.error %} &middot; {{ r.check.error }}{% endif %}</span>
         {% endif %}
         <h2 id="detail-{{ r.link.id }}-title">{{ r.link.name }}</h2>
+        {% if r.link.description %}<p class="detail-desc">{{ r.link.description }}</p>{% endif %}
       </div>
       <form method="dialog">
         <button class="btn detail-x" aria-label="Close">&times;</button>
@@ -30,6 +31,12 @@
     </div>
 
     <dl class="detail-links">
+      {% if r.link.owner %}
+      <div>
+        <dt>Owner</dt>
+        <dd><span class="detail-owner">{{ r.link.owner }}</span></dd>
+      </div>
+      {% endif %}
       <div>
         <dt>Short link</dt>
         <dd><span class="short-link">{{ short }}</span>

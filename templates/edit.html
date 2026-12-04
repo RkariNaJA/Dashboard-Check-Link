@@ -37,6 +37,18 @@
       <input id="group" name="group" list="group-names" maxlength="60"
              value="{{ link.group_name }}" placeholder="Mer Team">
     </div>
+    <div class="field">
+      <label for="description">Description
+        <span class="hint">optional &middot; what the app is for, shown on its tile</span></label>
+      <input id="description" name="description" maxlength="{{ max_description }}"
+             value="{{ link.description }}" placeholder="Look up BOM details by style number">
+    </div>
+    <div class="field">
+      <label for="owner">Owner
+        <span class="hint">optional &middot; whom to call when it is down</span></label>
+      <input id="owner" name="owner" maxlength="{{ max_owner }}"
+             value="{{ link.owner }}" placeholder="IT &middot; ext. 123">
+    </div>
     <div class="actions">
       <button class="btn btn-primary" type="submit">Save changes</button>
       <a class="btn" href="{{ url_for('manage') }}">Cancel</a>

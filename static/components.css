@@ -1,4 +1,4 @@
-/* Link Watch - data display: view tabs, the fleet strip, the band's
+/* Link Watch (HI-Tech Apparel) - data display: view tabs, the fleet strip, the band's
    figures, the link table and the sparkline. Tokens in tokens.css. */
 
 /* ---- Links | Jobs tabs (inside the band) ----------------------------- */
@@ -30,7 +30,7 @@
 .view-toggle a:hover::after { transform: scaleX(1); transform-origin: left;
                               transition-duration: var(--m-in); }
 .view-toggle a.active { color: var(--band-ink); }
-.view-toggle a.active::after { background: var(--accent-mark); transform: scaleX(1); }
+.view-toggle a.active::after { background: var(--brand-grad); height: 3px; transform: scaleX(1); }
 .view-toggle .count {
   font: 500 13px var(--mono);
   min-width: 22px;
@@ -40,7 +40,7 @@
   color: var(--band-ink);
   text-align: center;
 }
-.view-toggle .count-bad { background: var(--band-bad); color: var(--band); }
+.view-toggle .count-bad { background: var(--band-bad); color: #FFFFFF; }
 
 /* ---- the fleet strip: one segment per link, in table order ----------- */
 
@@ -169,6 +169,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
+  box-shadow: var(--shadow-1);
 }
 .links-table { width: 100%; border-collapse: collapse; }
 .links-table th {
@@ -281,8 +282,8 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
   overflow: auto;
   margin: 0;
   padding: var(--s4) var(--s5);
-  background: var(--band);
-  color: var(--band-ink);
+  background: var(--console);
+  color: var(--console-ink);
   border-radius: var(--r-lg);
   font: 13px/1.7 var(--mono);
   white-space: pre-wrap;
@@ -316,9 +317,11 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
   color: inherit;
   text-decoration: none;
   overflow: hidden;
-  transition: border-color var(--m-out) var(--m-ease);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease);
 }
-.group-box:hover { border-color: var(--line-2); transition-duration: var(--m-in); }
+.group-box:hover { border-color: var(--line-2); box-shadow: var(--shadow-2);
+                   transition-duration: var(--m-in); }
 .group-box::before {
   content: "";
   position: absolute;
@@ -366,9 +369,11 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
   border-radius: var(--r-lg);
   padding: var(--s4) var(--s5) var(--s5);
   overflow: hidden;
-  transition: border-color var(--m-out) var(--m-ease);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease);
 }
-.app:hover { border-color: var(--line-2); transition-duration: var(--m-in); }
+.app:hover { border-color: var(--line-2); box-shadow: var(--shadow-2);
+             transition-duration: var(--m-in); }
 .app::before {                        /* the lit top edge */
   content: "";
   position: absolute;

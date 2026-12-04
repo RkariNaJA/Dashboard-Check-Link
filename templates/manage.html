@@ -39,6 +39,18 @@
       <input id="group" name="group" list="group-names" maxlength="60"
              placeholder="Mer Team">
     </div>
+    <div class="field grow">
+      <label for="description">Description
+        <span class="hint">optional &middot; what the app is for</span></label>
+      <input id="description" name="description" maxlength="{{ max_description }}"
+             placeholder="Look up BOM details by style number">
+    </div>
+    <div class="field">
+      <label for="owner">Owner
+        <span class="hint">optional &middot; whom to call</span></label>
+      <input id="owner" name="owner" maxlength="{{ max_owner }}"
+             placeholder="IT &middot; ext. 123">
+    </div>
     <button class="btn btn-primary" type="submit">Add link</button>
   </form>
   {% include "_group_names.html" %}
@@ -66,7 +78,9 @@
   {% for link in links %}
     {% set short = request.url_root.rstrip('/') ~ '/go/' ~ link.slug %}
     <tr class="{{ 'row-disabled' if not link.enabled }}">
-      <td class="link-name cell-link">{{ link.name }}</td>
+      <td class="link-name cell-link">{{ link.name }}
+        {%- if link.description %}<div class="link-desc">{{ link.description }}</div>{% endif %}
+        {%- if link.owner %}<div class="link-owner">Owner: {{ link.owner }}</div>{% endif %}</td>
       <td data-label="Group">{{ link.group_name or '—' }}</td>
       <td data-label="Short link">
         <div class="short-cell">

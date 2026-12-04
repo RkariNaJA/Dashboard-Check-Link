@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS links (
     url         TEXT NOT NULL,          -- real destination
     enabled     INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-    group_name  TEXT NOT NULL DEFAULT ''   -- dashboard section; '' = Other
+    group_name  TEXT NOT NULL DEFAULT '',  -- dashboard section; '' = Other
+    description TEXT NOT NULL DEFAULT '',  -- what the app is for, in a sentence
+    owner       TEXT NOT NULL DEFAULT ''   -- whom to call when it is down
 );
 
 -- One row per link / day / visitor IP (clicks counted by the /go redirect)
@@ -64,13 +66,14 @@ def get_conn():
 def init_db():
     with get_conn() as conn:
         conn.executescript(SCHEMA)
-        # A data.db made before groups existed lacks the column, and
-        # CREATE TABLE IF NOT EXISTS will not add it. Add it in place so the
-        # server keeps its links and click history.
+        # A data.db made before these columns existed lacks them, and
+        # CREATE TABLE IF NOT EXISTS will not add them. Add them in place so
+        # the server keeps its links and click history.
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(links)")}
-        if "group_name" not in columns:
-            conn.execute("ALTER TABLE links "
-                         "ADD COLUMN group_name TEXT NOT NULL DEFAULT ''")
+        for column in ("group_name", "description", "owner"):
+            if column not in columns:
+                conn.execute(f"ALTER TABLE links "
+                             f"ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
 
 def record_click(link_id, day, ip):
@@ -99,15 +102,20 @@ def seed_samples(port):
         if count:
             return
         demo = [
-            ("HR Request Form (demo)", "hr-form", f"http://127.0.0.1:{port}/"),
+            ("HR Request Form (demo)", "hr-form", f"http://127.0.0.1:{port}/",
+             "Request leave, overtime and staff documents from HR.", "HR"),
             ("IT Service Desk (demo)", "it-service-desk",
-             f"http://127.0.0.1:{port}/manage"),
+             f"http://127.0.0.1:{port}/manage",
+             "Report a computer, printer or network problem to IT.", "IT"),
             ("Report Portal (demo)", "report-portal",
-             "http://127.0.0.1:9098/reports"),
-            ("Room Booking (demo)", "room-booking", f"http://127.0.0.1:{port}/"),
+             "http://127.0.0.1:9098/reports",
+             "Daily production and shipment reports for managers.", "IT"),
+            ("Room Booking (demo)", "room-booking", f"http://127.0.0.1:{port}/",
+             "", ""),
         ]
         conn.executemany(
-            "INSERT INTO links (name, slug, url) VALUES (?, ?, ?)", demo
+            "INSERT INTO links (name, slug, url, description, owner) "
+            "VALUES (?, ?, ?, ?, ?)", demo
         )
 
 

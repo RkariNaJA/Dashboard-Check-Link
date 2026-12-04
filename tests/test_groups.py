@@ -136,8 +136,11 @@ def two_groups(client):
 
 
 def tile_names(page):
-    """Names on the app tiles - not the hidden detail pop-ups."""
-    return re.findall(r'class="app-open">([^<]+)<', page)
+    """Names on the group view's app tiles - not the hidden detail pop-ups,
+    nor the search/favorites results grid (every app, shown only while
+    searching; see test_search_favorites.py)."""
+    group_view = page.split('id="app-results"', 1)[0]
+    return re.findall(r'class="app-open">([^<]+)<', group_view)
 
 
 def test_the_landing_page_shows_only_the_group_boxes_in_order(client):

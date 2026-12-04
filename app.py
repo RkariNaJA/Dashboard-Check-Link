@@ -69,6 +69,13 @@ app.secret_key = "internal-link-dashboard"
 
 TREND_DAYS = 14
 HISTORY_CHECKS = 48        # the detail pop-up's status strip and uptime
+MAX_DESCRIPTION_LEN = 200  # a sentence or two: it sits on the app tile
+MAX_OWNER_LEN = 80
+
+
+def form_text(field, limit):
+    """An optional free-text field: one line, single spaces, capped."""
+    return " ".join(request.form.get(field, "").split())[:limit]
 RESERVED_SLUGS = {"go", "manage", "links", "refresh", "static", "services",
                   "jobs"}
 
@@ -240,6 +247,8 @@ def manage():
                ORDER BY group_name = '', group_name COLLATE NOCASE, name"""
         ).fetchall()
     return render_template("manage.html", links=links,
+                           max_description=MAX_DESCRIPTION_LEN,
+                           max_owner=MAX_OWNER_LEN,
                            group_names=groups.suggestions(
                                GROUP_ORDER, db.groups_in_use()))
 
@@ -251,6 +260,8 @@ def add_link():
     slug = request.form.get("slug", "").strip()
     group = groups.canonical(request.form.get("group"),
                              GROUP_ORDER, db.groups_in_use())
+    description = form_text("description", MAX_DESCRIPTION_LEN)
+    owner = form_text("owner", MAX_OWNER_LEN)
     if not name or not url:
         flash("Name and destination URL are required.", "error")
         return redirect(url_for("manage"))
@@ -259,8 +270,9 @@ def add_link():
     with db.get_conn() as conn:
         slug = unique_slug(conn, slugify(slug or name))
         cur = conn.execute(
-            "INSERT INTO links (name, slug, url, group_name) "
-            "VALUES (?, ?, ?, ?)", (name, slug, url, group))
+            "INSERT INTO links (name, slug, url, group_name, description, "
+            "owner) VALUES (?, ?, ?, ?, ?, ?)",
+            (name, slug, url, group, description, owner))
         link_id = cur.lastrowid
     check_one_link(link_id, url, TIMEOUT_S, SSL_VERIFY)   # first status now
     short = request.url_root.rstrip("/") + "/go/" + slug
@@ -282,6 +294,8 @@ def edit_link(link_id):
         slug = request.form.get("slug", "").strip()
         group = groups.canonical(request.form.get("group"),
                                  GROUP_ORDER, db.groups_in_use())
+        description = form_text("description", MAX_DESCRIPTION_LEN)
+        owner = form_text("owner", MAX_OWNER_LEN)
         if not name or not url:
             flash("Name and destination URL are required.", "error")
         else:
@@ -291,11 +305,15 @@ def edit_link(link_id):
                 slug = unique_slug(conn, slugify(slug or name), link_id)
                 conn.execute(
                     """UPDATE links SET name = ?, slug = ?, url = ?,
-                                        group_name = ?
-                       WHERE id = ?""", (name, slug, url, group, link_id))
+                                        group_name = ?, description = ?,
+                                        owner = ?
+                       WHERE id = ?""",
+                    (name, slug, url, group, description, owner, link_id))
             flash(f"Link '{name}' updated.", "ok")
             return redirect(url_for("manage"))
     return render_template("edit.html", link=link,
+                           max_description=MAX_DESCRIPTION_LEN,
+                           max_owner=MAX_OWNER_LEN,
                            group_names=groups.suggestions(
                                GROUP_ORDER, db.groups_in_use()))
 

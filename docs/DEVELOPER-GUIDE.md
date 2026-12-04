@@ -29,8 +29,9 @@ User instantly lands on:   http://SERVERNAME:5000/   (your real app)
 2. You share the **short link** with users (email, Teams, intranet page)
 3. Every click is counted (clicks + unique people by IP address), then the
    user is instantly forwarded to the real destination
-4. Separately, the dashboard **pings every destination every 5 minutes** to
-   show Online / Down status and response time
+4. Separately, the dashboard **pings every destination on a timer** (every
+   `check_interval_minutes`, 30 by default) to show Online / Down status and
+   response time
 
 > ⚠️ **The dashboard must be running for clicks to be counted.** If it is
 > stopped, the short links stop working too. On our server it runs as a
@@ -73,23 +74,62 @@ The first run creates `data.db` (the database) and, if `sample_mode = true`,
 2. Fill in **Name** (e.g. `HR Request Form`) and **Destination URL**
    (your real app, e.g. `http://SERVERNAME:5000/`)
 3. *(Optional)* choose a **Short name** — otherwise it is made from the name
-4. Click **Add link**, then press **Copy** next to the new short link and
+4. *(Optional)* pick a **Group**: the dashboard box it is shown under. Empty
+   means **Other**.
+5. *(Optional)* write a **Description**, one sentence on what the app is for
+   (up to 200 characters), and an **Owner**, whom to call when it is down
+   (up to 80 characters, e.g. `IT · ext. 123`). The description shows on the
+   app's tile. The owner shows in its pop-up, and on the tile while the app
+   is down. Both are searchable, and you can add or change them later with
+   **Edit**.
+6. Click **Add link**, then press **Copy** next to the new short link and
    share it with your users
 
 ### Check a link
-Open the **Dashboard** page. For every link you see:
+Open the **Dashboard** page. The top says **HI-Tech Apparel System Status**,
+then how many apps are online, with a red tag naming each app that is down.
+Below the search bar is one box per group. Click a group to see a tile for
+each of its apps:
 
-| Column | Meaning |
+| On the tile | Meaning |
 |---|---|
-| **Status** | 🟢 Online / 🔴 Down (checked every 5 minutes) |
+| **Status** | 🟢 Online / 🔴 Down (checked every `check_interval_minutes`) |
+| **☆ star** | Add it to your favorites (see below) |
+| **Description** | What the app is for, if one was entered |
+| **Contact** | The app's owner, shown only while it is down |
 | **Response** | How fast the link answered (milliseconds) |
 | **Today** | Clicks today / how many different people today |
 | **Total** | All-time clicks / all-time different people |
-| **Last 14 days** | Small chart of clicks per day (hover a bar for the number) |
-| **Last checked** | When the last health check ran |
+| **14-day chart** | Clicks per day; today's bar is orange (hover a bar for the number) |
+| **Time, top right** | When the last health check ran |
+
+Click a tile for its **detail pop-up**: full description, owner, short link,
+uptime and the recent health checks.
 
 The page refreshes itself every minute. Press **Check now** to force an
 immediate health check.
+
+### Find an app: search and favorites
+- **Search** — type in the search bar above the groups, or press `/`
+  anywhere on the dashboard. Apps from **every** group are matched on
+  name, description, group, owner and `/go/` short name, as you type. Each
+  word must match, so `bom style` finds an app whose name says BOM and whose
+  description says style. Press `Esc` to clear.
+- **Favorites** — tap the **☆** on a tile (it turns orange), then click
+  **★ Favorites** at the top right of the orange bar to see only your
+  starred apps. Click it again to go back to the groups. The number on the
+  button is how many you have starred.
+
+Favorites are saved in **the browser**, not on the server: the app has no
+login, so this gives everyone their own list. Two things follow from that.
+A person's favorites do not follow them to another PC or browser, and
+clearing the browser's site data removes them. They are stored under the
+`localStorage` key `hta-link-watch-favorites` as a list of link ids, and a
+deleted link's star is forgotten the next time the dashboard loads.
+
+The search text and the Favorites view are kept in the address bar
+(`?q=...`, `?fav=1`), so the minute reload keeps them, and a link to
+`/?fav=1` opens straight into Favorites.
 
 ### Pause / Delete
 - **Pause** — stops counting and health checks, but the short link **keeps
@@ -297,6 +337,12 @@ So when updating, copy only the code:
 app.py  collector.py  runner.py  db.py  templates\  static\
 ```
 
+> **New database columns are added by themselves.** When an update adds a
+> column (the link **Description** and **Owner** fields did), the dashboard
+> adds it to the existing `data.db` the next time it starts. Links, clicks
+> and check history are kept. Copying a backup of `data.db` first is still
+> a good habit.
+
 and for `config.ini`, **paste any new settings into the server's existing
 file** rather than replacing it. Then restart the dashboard — Python does not
 pick up new code while it is running:
@@ -308,11 +354,13 @@ Restart-Service pck-dashboard      # Administrator PowerShell
 > `requirements.txt` has not changed since the first release, so there is
 > normally no need to run `pip install` again.
 
-> **Copy the whole `static\` folder, not single files.** The styling is now
-> split across three stylesheets (`tokens.css`, `style.css`,
-> `components.css`). If one is missing the pages still load, but with no
-> styling at all — plain black text on white. That is the symptom to look for
-> if the dashboard suddenly looks unformatted after an update.
+> **Copy the whole `static\` folder, not single files.** The styling is
+> split across five stylesheets (`tokens.css`, `style.css`,
+> `components.css`, `favorites.css`, `detail.css`), and the fonts live in
+> `static\fonts\`. If a stylesheet is missing, the pages still load but
+> lose part of their look. With no `tokens.css` at all, the result is plain
+> black text on white. That is the symptom to look for if the dashboard
+> suddenly looks unformatted after an update.
 
 ### Start automatically after a reboot
 
@@ -490,7 +538,7 @@ up. Links and click history live in `data.db`, which is **excluded by
 `.gitignore`** — so a fresh clone starts with no links at all and this table
 is the record of what to recreate.
 
-**Server:** `<server-ip>` · dashboard on port **8090** →
+**Server:** `<server-ip>` (the `SERVER_IP` value in your local `.env`, kept out of git) · dashboard on port **8090** →
 `http://<server-ip>:8090`
 
 | Link (name) | Short link | Port | Started by | Where |
@@ -609,7 +657,7 @@ uses **302 (temporary)** on purpose — a 301 (permanent) would let browsers
 remember the destination and skip the dashboard next time, and those clicks
 would never be counted.
 
-The status check is separate: a timer wakes up every 5 minutes and simply
+The status check is separate: a timer wakes up every `check_interval_minutes` (30 by default) and simply
 tries to open every destination URL itself (like a robot visitor), timing
 how long the answer takes. Online = answered with a normal code, Down = an
 error code or no answer within 10 seconds.
@@ -625,47 +673,61 @@ error code or no answer within 10 seconds.
 | **subprocess** *(built into Python)* | Starts the app behind a link when you click **Start** | Each app is launched through `cmd /c` (so both `py ...` and `npm ...` work the same way) and detached from the dashboard's console, so it keeps running after you close that terminal |
 | **Jinja2** *(comes with Flask)* | Fills the HTML templates in `templates/` with live numbers | Standard Flask templating |
 
-No JavaScript frameworks, no internet CDNs, no external services — the web
-pages are plain HTML + CSS (plus ~15 lines of JS for the Copy button), so
-everything works on a server with **no internet access**. That rule covers
-the styling too: every font is one that ships with Windows, and the browser
-tab icon is written into the page itself rather than loaded as a file, so a
-page never waits on something it cannot reach.
+No JavaScript frameworks, no internet CDNs, no external services. The web
+pages are plain HTML + CSS, plus a few small inline scripts: the Copy button,
+the tile pop-ups and minute reload, and search and favorites. So everything
+works on a server with **no internet access**. That rule covers the styling
+too: the Geist fonts are bundled in `static/fonts/` (SIL Open Font License),
+and the browser tab icon is written into the page itself rather than loaded
+as a file, so a page never waits on something it cannot reach.
 
 ### The styling (`static/`)
 
-Three stylesheets, loaded in this order by `templates/base.html`. The order
-matters — each one relies on the one before it.
+The look is the **HI-Tech Apparel corporate theme**: white pages, an
+orange-to-red brand bar along the top, and orange as the one accent colour
+(buttons, links, the active tab, today's bar in each chart). Red on the page
+is kept for **down**, and it always comes with a dot and a word, never colour
+alone. Green means online.
+
+The stylesheets are loaded in this order by `templates/base.html` (the
+dashboard adds `detail.css`). The order matters: each one relies on the ones
+before it.
 
 | File | Holds | Change it when |
 |---|---|---|
-| `tokens.css` | Every colour, spacing step, corner radius and shadow — twice: once for the light theme, once for dark | You want to **recolour** the dashboard |
-| `style.css` | The page shell: header bar, headings, cards, form fields, buttons, footer | You are changing a control or the page frame |
-| `components.css` | The data parts: stat tiles, the health dial, the link table, status pills, the 14-day chart | You are changing how the numbers are displayed |
+| `tokens.css` | Every colour, spacing step, corner radius and shadow, plus the bundled fonts | You want to **recolour** the dashboard |
+| `style.css` | The page shell: brand bar, headings, cards, form fields, buttons, footer | You are changing a control or the page frame |
+| `components.css` | The data parts: stat tiles, the health donut, tables, group boxes, app tiles, status pills, charts | You are changing how the numbers are displayed |
+| `favorites.css` | The search bar, the ☆ on each tile, the **★ Favorites** button, and each link's description and owner | You are changing search, favorites or descriptions |
+| `detail.css` | The app detail pop-up (dashboard only) | You are changing the pop-up |
 
-**To change a colour, edit `tokens.css`.** Neither `style.css` nor
-`components.css` contains a single colour of its own — every rule points at a
-token like `var(--accent)`, so one edit there reaches every page. The tokens
-are listed twice in that file: the plain `:root` block is the light theme, and
-the `@media (prefers-color-scheme: dark)` block below it overrides the same
-names for dark. Change a colour in one block and the other theme keeps its own.
+**To change a colour, edit `tokens.css`.** The other files point at tokens
+like `var(--accent)` instead of holding colours of their own, so one edit
+there reaches every page. The brand colours are at the top of the file:
+
+| Token | Used for |
+|---|---|
+| `--brand-orange`, `--brand-red`, `--brand-grad` | The brand bar's orange-to-red gradient, and the active tab underline |
+| `--accent`, `--action` | Orange fills with white text on them: main buttons, the active Favorites count |
+| `--accent-mark` | Orange text and lines on white: short links, hover states, today's chart bar |
+| `--ok`, `--bad`, `--wait` | Online green, down red, not-checked-yet grey |
+
+There is one theme only. The dashboard no longer switches to dark with
+Windows.
 
 The **one exception** is the logo. `templates/base.html` holds its colours
-directly, in three places that must be changed together or the mark will not
-match itself:
+directly, because an icon has to be readable before any stylesheet has
+loaded:
 
 | In `base.html` | What it colours |
 |---|---|
-| the `<linearGradient id="lw-face">` stops, and the `#312E81` block behind it | the mark in the header bar |
-| the `%23...` codes inside the `rel="icon"` line | the same mark as the browser-tab icon (a `#` is written `%23` inside that line) |
+| the `<svg class="brand-mark">` (white plate, `#brand-g` gradient on the **HT** letters) | the mark in the brand bar |
+| the `%23...` codes inside the `rel="icon"` line | the browser-tab icon: white **HT** on the orange-to-red gradient (a `#` is written `%23` inside that line) |
 | `<meta name="theme-color">` | the browser's own bar colour on mobile |
 
-They sit outside the token system because an icon has to be readable before
-any stylesheet has loaded.
-
-Dark mode follows the **Windows** theme setting (Settings → Personalisation →
-Colours). There is no toggle in the app and nothing is stored — the browser
-reports which mode Windows is in, and the matching tokens apply.
+The **HT** monogram is a stand-in, not the official company logo. To use the
+real logo, replace the `<svg class="brand-mark">` in `base.html` with an
+`<img>` of the logo file placed in `static/`, about 32 px high.
 
 Below 900px wide the link table stops being a table: each row becomes its own
 card. That works because every `<td>` in `templates/dashboard.html` and
@@ -710,13 +772,21 @@ healthy link that is actually down.
 
 ---
 
-### The database (3 tables in `data.db`)
+### The database (4 tables in `data.db`)
 
 | Table | One row means | Used for |
 |---|---|---|
-| `links` | one tracked link (name, short name, destination, enabled) | the list you manage |
+| `links` | one tracked link (name, short name, destination, enabled, group, description, owner) | the list you manage, the group boxes and tiles |
 | `daily_hits` | "link X was clicked N times by IP Y on day Z" | clicks today/total, **people** counts (unique IPs), the 14-day chart |
 | `checks` | one health check result (ok?, HTTP code, milliseconds) | Online/Down status + response time (kept 30 days) |
+| `job_runs` | one finished run of a scheduled job | the Jobs view (kept 90 days) |
+
+`db.init_db()` runs on every start. It creates missing tables, and adds any
+`links` column an older `data.db` is missing (`group_name`, `description`,
+`owner`), so updating never needs a manual database step.
+
+Favorites are **not** in the database: they live in each browser (see
+"Find an app: search and favorites").
 
 Storing clicks per **day + IP** (instead of one row per click) keeps the
 database tiny forever, while still answering every question the dashboard
@@ -739,8 +809,8 @@ daily chart (group by day).
 | `logs/` | What each started app printed — created on the first Start — plus `dashboard-service.log`, the dashboard's own output when it runs as a service. Not backed up |
 | `install-service.ps1` | Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
 | `tests/` | `python -m pytest tests/` — the launcher tests start real processes |
-| `templates/` | The web pages (Jinja2): `base.html` frame, `dashboard.html`, `manage.html`, `edit.html`, `missing.html` |
-| `static/` | The styling — `tokens.css` (colours, both themes), `style.css` (shell, forms, buttons), `components.css` (tiles, dial, table, charts) |
+| `templates/` | The web pages (Jinja2): `base.html` frame (brand bar, Favorites button), `dashboard.html` (tiles, search and favorites script), `_link_detail.html` (the pop-up), `manage.html`, `edit.html`, `missing.html`, plus the Jobs pages |
+| `static/` | The styling: `tokens.css` (theme colours), `style.css` (shell, forms, buttons), `components.css` (tiles, donut, tables, charts), `favorites.css` (search, stars, descriptions), `detail.css` (pop-up), and `fonts/` |
 | `README.md` | GitHub landing page — what the dashboard is, for anyone |
 | `docs/DEVELOPER-GUIDE.md` | this file — setup, deployment, settings, internals |
 
@@ -767,4 +837,7 @@ history are all inside this one file).
 | **Demo links still showing after `sample_mode = false`** | The flag only stops *new* seeding; it never deletes. Remove the demo links on **Manage links** — deleting a link also removes its clicks and check history — or delete `data.db` to start clean |
 | **A link is Down but the app is definitely running** | Check the **port** first: `python -c "import socket;s=socket.socket();s.settimeout(2);print(s.connect_ex(('SERVER-IP',PORT))==0)"`. `True` means something is listening and the URL is wrong; `False` means nothing is there. For Vite apps the port is the usual culprit |
 | **Status looks wrong right after a restart** | Checks run sequentially and a dead link costs `timeout_seconds` each, so a full pass can take ~40s. Until it finishes you are seeing the *previous* pass. Click **Check now**, or wait a full pass before concluding anything |
+| **My favorites disappeared** | Favorites are kept in the browser, not on the server. They do not carry over to another PC or browser, and clearing the browser's site data or using a private window loses them. Star the apps again |
+| **Search finds nothing** | Every word typed must match the app's name, description, group, owner or short name. Try fewer words, and check on **Manage links** that the app has not been deleted |
+| **Description or Owner fields missing after an update** | The dashboard is still running the old code. Restart it (`Restart-Service pck-dashboard`); the database columns are added on start |
 | **A Vite app starts but the link is still Down** | If its usual port was taken, Vite quietly moves to the next one, so the saved link no longer matches. `logs\<name>.log` shows the port it actually chose — update the link, then pin the port with `strictPort` (see "Start buttons") so it cannot drift again |

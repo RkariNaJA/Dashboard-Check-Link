@@ -15,7 +15,7 @@ What runs where and what talks to what.
 │  /         dashboard     │        │  /go/<slug>    count + 302     │        │ bom-query-web :8000,     │
 │  /manage   add/edit      │        │  /             dashboard       │        │ pps :5001/:8080,         │
 │  /jobs/<slug>            │        │  /manage       links CRUD      │        │ omni-receive :9070,      │
-│                          │        │  /links/<id>/start|restart     │───────▶│ po-tracking :9000, ...   │
+│ Favorites: in browser    │        │  /links/<id>/start|restart     │───────▶│ po-tracking :9000, ...   │
 │ Reloads every 60 s       │        │  /services/start-all           │ start  │                          │
 └──────────────────────────┘        │  /refresh      check now       │        └──────────────────────────┘
                                     │  /jobs/<slug>/report (POST)    │
@@ -31,7 +31,8 @@ What runs where and what talks to what.
                                     ┌────────────────────────────────┐
                                     │ data.db                        │
                                     │                                │
-                                    │ links       slug -> url        │
+                                    │ links       slug -> url, group │
+                                    │             description, owner │
                                     │ daily_hits  link/day/ip        │
                                     │ checks      kept 30 days       │
                                     │ job_runs    kept 90 days       │

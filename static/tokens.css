@@ -1,8 +1,10 @@
-/* Link Watch - design tokens.
-   Control room: one indigo-black field in every theme, status lit in
-   green and red, one indigo accent. Everything below is a value only - no component ever
-   hard-codes a colour. Fonts are bundled in static/fonts (Geist, SIL OFL):
-   this server has no internet, nothing is fetched. */
+/* Link Watch - design tokens, HI-Tech Apparel corporate theme.
+   White field, brand orange and red. The brand bar carries the orange-to-red
+   gradient; on the page orange is the one accent, and red is kept for the
+   brand bar and for "down" (always dot + word, never colour alone).
+   Everything below is a value only - no component ever hard-codes a colour.
+   Fonts are bundled in static/fonts (Geist, SIL OFL): this server has no
+   internet, nothing is fetched. */
 
 @font-face {
   font-family: "Geist";
@@ -18,51 +20,63 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* --- the field: indigo-black ------------------------------------- */
-  --bg:     #0A0A17;
-  --panel:  #13132A;                 /* a tile laid on the field */
-  --sunk:   #21213F;                 /* tracks, wells, hover rows */
-  --line:   rgba(226, 228, 255, 0.10);
-  --line-2: rgba(226, 228, 255, 0.22);
-  --field-glow: rgba(94, 92, 240, 0.10);
+  /* --- brand: HI-Tech Apparel -------------------------------------- */
+  --brand-orange: #EA5B0C;
+  --brand-red:    #CE1F1F;
+  --brand-grad:   linear-gradient(90deg, var(--brand-orange) 0%, #E2400F 55%, var(--brand-red) 100%);
+  --brand-ink:    #FFFFFF;           /* text on the brand bar */
+
+  /* --- the field: warm white --------------------------------------- */
+  --bg:     #F7F5F2;
+  --panel:  #FFFFFF;                 /* a tile laid on the field */
+  --sunk:   #F1ECE6;                 /* tracks, wells, hover rows */
+  --line:   rgba(41, 30, 22, 0.09);
+  --line-2: rgba(41, 30, 22, 0.18);
+  --field-glow: rgba(234, 91, 12, 0.05);
+  --shadow-1: 0 1px 2px rgba(41, 30, 22, 0.05), 0 2px 8px rgba(41, 30, 22, 0.04);
+  --shadow-2: 0 2px 4px rgba(41, 30, 22, 0.06), 0 10px 24px rgba(41, 30, 22, 0.08);
 
   /* --- ink (muted is for labels and meta only) --------------------- */
-  --ink:    #F2F2FA;
-  --ink-2:  #C9CAE0;
-  --muted:  #9C9DBA;
+  --ink:    #1F1A17;
+  --ink-2:  #4A423C;
+  --muted:  #6E655E;
 
-  /* --- indigo: the one accent -------------------------------------- */
-  --accent:      #5E5CF0;            /* a fill; white sits on it */
+  /* --- orange: the one accent -------------------------------------- */
+  --accent:      #D2430A;            /* a fill; white sits on it (4.6:1) */
   --accent-ink:  #FFFFFF;
-  --accent-mark: #A9A8FF;            /* a line, mark or link on the field */
+  --accent-mark: #C2410C;            /* a line, mark or link on white (5.2:1) */
 
-  /* --- action: indigo ---------------------------------------------- */
-  --action:     #5E5CF0;
+  /* --- action: orange ---------------------------------------------- */
+  --action:     #D2430A;
   --action-ink: #FFFFFF;
 
   /* --- status: dot + word, never colour alone ---------------------- */
-  --ok:       #4FD68A;
-  --ok-soft:  rgba(79, 214, 138, 0.12);
-  --ok-glow:  rgba(79, 214, 138, 0.42);
-  --bad:      #FF6A5A;
-  --bad-soft: rgba(255, 106, 90, 0.12);
-  --bad-glow: rgba(255, 106, 90, 0.48);
-  --wait:     #6D6E8C;
+  --ok:       #15803D;
+  --ok-soft:  rgba(21, 128, 61, 0.09);
+  --ok-glow:  rgba(21, 128, 61, 0.22);
+  --bad:      #C81E1E;
+  --bad-soft: rgba(200, 30, 30, 0.07);
+  --bad-glow: rgba(200, 30, 30, 0.26);
+  --wait:     #A39A93;
 
-  /* --- the band: a step darker, lit in indigo and violet ----------- */
-  --band:        #07071A;
-  --band-2:      #1D1D3D;
-  --band-ink:    #F2F2FA;
-  --band-muted:  #A3A4C2;
-  --band-line:   rgba(226, 228, 255, 0.11);
+  /* --- the band: white, warmed by a faint orange light ------------- */
+  --band:        #FFFFFF;
+  --band-2:      #F4ECE5;
+  --band-ink:    #1F1A17;
+  --band-muted:  #6E655E;
+  --band-line:   rgba(41, 30, 22, 0.10);
   --band-ok:     var(--ok);
   --band-bad:    var(--bad);
   --band-wait:   var(--wait);
-  --grid-dot:    rgba(200, 202, 255, 0.10);
-  --band-light:   rgba(94, 92, 240, 0.38);
-  --band-light-2: rgba(168, 85, 247, 0.20);
+  --grid-dot:    rgba(234, 91, 12, 0.13);
+  --band-light:   rgba(234, 91, 12, 0.10);
+  --band-light-2: rgba(206, 31, 31, 0.07);
+
+  /* --- console: a job's captured output stays dark ----------------- */
+  --console:     #1F1A17;
+  --console-ink: #F4EFEA;
 
   /* --- type -------------------------------------------------------- */
   --sans: "Geist", "Segoe UI Variable Text", "Segoe UI", "Leelawadee UI", system-ui, sans-serif;
@@ -73,8 +87,8 @@
   --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
   --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
 
-  /* --- shape: sharp, it is an instrument --------------------------- */
-  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-pill: 999px;
+  /* --- shape ------------------------------------------------------- */
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-pill: 999px;
 
   /* --- motion ------------------------------------------------------ */
   --m-in: 140ms; --m-out: 200ms; --m-press: 90ms;
