@@ -36,7 +36,7 @@ User instantly lands on:   http://SERVERNAME:5000/   (your real app)
 3. Every click is counted (clicks + unique people by IP address), then the
    user is instantly forwarded to the real destination
 4. Separately, the dashboard **pings every destination on a timer** (every
-   `check_interval_minutes`, 30 by default) to show Online / Down status
+   `check_interval_minutes`, 60 by default) to show Online / Down status
    (the response time is recorded too). Systems with no link yet are skipped
 
 > ⚠️ **The dashboard must be running for clicks to be counted.** If it is
@@ -154,7 +154,7 @@ The same pattern does the rest; only the SQL changes:
 > does not, and would leave orphaned history behind.
 
 A new link counts as **waiting** until the next health check, which runs
-every `check_interval_minutes` (30 by default). Then share its short link
+every `check_interval_minutes` (60 by default). Then share its short link
 with your users.
 
 ### Check a link
@@ -787,7 +787,7 @@ three, a green row on a Vite link still only means "something answered", not
 |---|---|---|
 | `[server] host` | `0.0.0.0` = reachable by the whole network | `0.0.0.0` |
 | `[server] port` | Port of the dashboard **and** of every short link | `8090` |
-| `[health] check_interval_minutes` | How often every link is pinged. One pass is **sequential**, so allow `timeout_seconds` per unreachable link | `30` |
+| `[health] check_interval_minutes` | How often every link is pinged. One pass is **sequential**, so allow `timeout_seconds` per unreachable link | `60` |
 | `[health] timeout_seconds` | How long to wait before calling a link Down | `10` |
 | `[health] ssl_verify` | `false` accepts self-signed internal certificates | `false` |
 | `[app] sample_mode` | `true` = create demo links/history **when the database is empty**. Set `false` on the server. Turning it off does not delete demo data already in `data.db` | `false` |
@@ -831,7 +831,7 @@ uses **302 (temporary)** on purpose — a 301 (permanent) would let browsers
 remember the destination and skip the dashboard next time, and those clicks
 would never be counted.
 
-The status check is separate: a timer wakes up every `check_interval_minutes` (30 by default) and simply
+The status check is separate: a timer wakes up every `check_interval_minutes` (60 by default) and simply
 tries to open every destination URL itself (like a robot visitor), timing
 how long the answer takes. Online = answered with a normal code, Down = an
 error code or no answer within 10 seconds.

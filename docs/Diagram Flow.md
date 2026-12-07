@@ -21,7 +21,7 @@ What runs where and what talks to what.
 │                          │        │  /lang        language cookie    │
 │ Top bar Menu: Requests,  │        │                                  │
 │  Your Systems,           │        │ APScheduler (in-process):        │
-│  Favorites, How to build │        │  health checks every 30 min      │
+│  Favorites, How to build │        │  health checks every 60 min      │
 │  (favorites in browser)  │        │                                  │
 │                          │        │ Settings: config.ini + .env      │
 │ Reloads every 60 s       │        └────────────────┬─────────────────┘
@@ -80,7 +80,7 @@ How the dashboard decides a link is Up or Down.
 │ Triggers                   │───────▶│ collector.py                       │───────▶│ Each link's URL      │
 │                            │ calls  │ run_health_checks()                │  GET   │                      │
 │ APScheduler 'health'       │        │                                    │◀───────│ answers, or times    │
-│  every 30 min, first run   │        │ 1. SELECT links WHERE enabled = 1  │ status │ out / refuses        │
+│  every 60 min, first run   │        │ 1. SELECT links WHERE enabled = 1  │ status │ out / refuses        │
 │  5 s after startup         │        │    AND url != ''                   │        │                      │
 │ (no button: the page is    │        │ 2. check_one_link() each, in turn: │        │                      │
 │  view-only)                │        │    GET url, timeout 10 s,          │        └──────────────────────┘

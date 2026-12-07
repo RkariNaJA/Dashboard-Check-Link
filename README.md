@@ -12,7 +12,7 @@
 </p>
 
 Built for the IT team at **Hi-Tech Apparel**. It lists the company's 60 systems, checks every one that
-has a link on a timer (30 minutes by default), and hands out `/go/` short links that count each click.
+has a link on a timer (every hour by default), and hands out `/go/` short links that count each click.
 It runs on your own server with no internet and no login, is view-only, and reads in Thai, English,
 Vietnamese or Chinese.
 
