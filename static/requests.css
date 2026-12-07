@@ -1,0 +1,92 @@
+/* "Requests related to you" (templates/requests.html), as on the Digital
+   Hub: who you are, the three counts, and one card per request with its
+   four-step progress. Hub colours are mapped onto this theme's tokens. */
+
+/* ---- who you are ------------------------------------------------------ */
+.req-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.req-profile label { display: flex; flex-direction: column; gap: 4px;
+                     font-size: 12px; font-weight: 600; color: var(--muted); }
+.req-profile select, .req-profile input {
+  min-width: 0; width: 100%;
+  border: 1.5px solid var(--line-2);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--bg);
+  font: 500 14px var(--sans);
+  color: var(--ink);
+}
+.req-profile select:focus-visible, .req-profile input:focus-visible {
+  outline: 2px solid var(--accent-mark); outline-offset: 1px; }
+@media (max-width: 720px) { .req-profile { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- the panel ------------------------------------------------------- */
+.req-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: var(--s7);
+}
+.req-panel > header { display: flex; flex-wrap: wrap; align-items: baseline;
+                      justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.req-panel h2 { font-size: 17px; font-weight: 600; }
+.req-snap { font-size: 12px; color: var(--muted); }
+.req-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+/* whose turn it is: the count pills and each card's flag */
+.flag {
+  display: inline-flex; align-items: center;
+  border-radius: var(--r-pill);
+  padding: 2px 10px;
+  font-size: 12px; font-weight: 600;
+  white-space: nowrap;
+}
+.flag-need  { background: var(--bad-soft);  color: var(--bad); }
+.flag-maybe { background: var(--warn-soft); color: var(--warn); }
+.flag-none  { background: var(--idle);      color: var(--muted); }
+
+/* ---- one card per request -------------------------------------------- */
+.tasks {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.task .flag { align-self: start; }
+.task.t-need  { border-left-color: var(--bad); }
+.task.t-maybe { border-left-color: var(--warn); }
+.task.t-none  { border-left-color: var(--line-2); }
+.task .tt   { font-weight: 600; overflow-wrap: anywhere; }
+.task .meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.task .why  { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.steps { grid-column: 1 / -1; display: flex; gap: 4px; align-items: center; }
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--idle); }
+.steps i.done { background: var(--ok); }
+.steps i.now  { background: var(--warn); }
+.steplabels { grid-column: 1 / -1; display: flex; gap: 4px; font-size: 11px; color: var(--muted); }
+.steplabels span { flex: 1; }
+.steplabels span.now { color: var(--warn); font-weight: 600; }
+
+.req-more { margin-top: 10px; }
+.req-empty { margin: 0; font-size: 14px; color: var(--muted); }
+.req-rule { margin: 12px 0 0; font-size: 12px; color: var(--muted); }

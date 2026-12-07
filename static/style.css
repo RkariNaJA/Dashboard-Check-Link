@@ -179,14 +179,13 @@ h1 .muted { color: var(--band-muted); }
   margin-top: var(--s3);
   max-width: 62ch;
 }
-.band-note code, .page-note code {
+.band-note code {
   font: 13px var(--mono);
   padding: 1px 6px;
   border-radius: var(--r-sm);
   background: var(--band-2);
   color: var(--band-ink);
 }
-.page-note code { background: var(--sunk); color: var(--ink); }
 .band-head .actions { margin-top: var(--s5); }
 /* the status line and the page's buttons share the band's top row */
 .band-top {
@@ -219,9 +218,6 @@ h2 {
   flex: 1;
 }
 
-.page-note { color: var(--muted); font-size: 14px; margin-top: var(--s3); max-width: 74ch; }
-.page-note strong { color: var(--ink); font-weight: 560; }
-
 .flash {
   display: flex;
   gap: var(--s3);
@@ -240,44 +236,6 @@ h2 {
 .flash-ok::before { background: var(--ok); }
 .flash-error { border-left-color: var(--bad); background: var(--bad-soft); }
 .flash-error::before { background: var(--bad); }
-
-/* ========================================================= cards & forms */
-
-.card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: var(--s5);
-  margin-bottom: var(--s6);
-  box-shadow: var(--shadow-1);
-}
-
-.add-form { display: flex; gap: var(--s4); align-items: flex-end; flex-wrap: wrap; }
-.add-form-column { flex-direction: column; align-items: stretch; max-width: 560px; }
-.field { display: flex; flex-direction: column; gap: var(--s2); }
-.field.grow { flex: 1; min-width: 260px; }
-.field label { font-size: 13px; font-weight: 500; }
-.field .hint { color: var(--muted); font-weight: 400; }
-.field input {
-  font: 15px var(--sans);
-  height: 44px;
-  padding: 0 var(--s3);
-  color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
-  min-width: 200px;
-  transition: border-color var(--m-in) var(--m-ease), box-shadow var(--m-in) var(--m-ease);
-}
-/* addresses and slugs are read character by character - those get mono */
-.field input.input-mono { font-family: var(--mono); font-size: 14px; }
-.field input::placeholder { color: var(--wait); }
-.field input:hover { border-color: var(--muted); }
-.field input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
 
 /* =============================================================== buttons */
 /* One shape. Hover steps 1px up and darkens; press sinks 1px and .985. */
@@ -324,8 +282,6 @@ h2 {
                            color: var(--accent-ink); border-color: transparent; }
 
 .btn-small { height: 32px; padding: 0 var(--s3); font-size: 13px; }
-.btn-danger { color: var(--bad); }
-.btn-danger:hover { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
 
 .btn:disabled, .btn:disabled:hover {
   color: var(--wait);
@@ -335,8 +291,6 @@ h2 {
   cursor: default;
   transform: none;
 }
-.btn-copy { margin-left: var(--s2); }
-.btn-copy.is-done { color: var(--ok); border-color: var(--ok); }
 
 .actions { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .actions form { display: inline; }
@@ -375,14 +329,11 @@ h2 {
   .band-top .actions { width: 100%; }
   .band-top { margin-bottom: calc(var(--s4) - var(--s6)); }
   .page { padding-top: var(--s5); }
-  .card { padding: var(--s4); }
-  .add-form .field, .add-form > .btn { width: 100%; }
-  .field.grow { min-width: 0; }
-  .field input { min-width: 0; width: 100%; }
 }
 
-@media (max-width: 600px) {
-  /* brand on the first row, the menu on its own row under it */
+@media (max-width: 790px) {
+  /* brand on the first row, the menu on its own row under it - beside
+     the brand and the language picker it no longer fits */
   .topbar .wrap { flex-wrap: wrap; row-gap: 0; padding-top: var(--s2); min-height: 0; }
   .brand-name { white-space: nowrap; }
   .nav { width: 100%; margin-left: 0; min-height: 44px; justify-content: space-between; }

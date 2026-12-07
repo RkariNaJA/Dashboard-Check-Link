@@ -32,6 +32,8 @@
   --bg:     #F7F5F2;
   --panel:  #FFFFFF;                 /* a tile laid on the field */
   --sunk:   #F1ECE6;                 /* tracks, wells, hover rows */
+  --panel-2: #FBFAF8;                /* an app card inside a section */
+  --idle:   #ECE8E3;                 /* a grey tag */
   --line:   rgba(41, 30, 22, 0.09);
   --line-2: rgba(41, 30, 22, 0.18);
   --field-glow: rgba(234, 91, 12, 0.05);
@@ -61,6 +63,12 @@
   --bad-glow: rgba(200, 30, 30, 0.26);
   --wait:     #A39A93;
 
+  /* --- stage tags on the app card (the Hub's colours) -------------- */
+  --warn:      #B7791F;              /* S1-S4, and "similar tool" */
+  --warn-soft: #FBF1DC;
+  --info:      #0E7F95;              /* LL: local live */
+  --info-soft: #E0F4F8;
+
   /* --- the band: white, warmed by a faint orange light ------------- */
   --band:        #FFFFFF;
   --band-2:      #F4ECE5;
@@ -74,13 +82,9 @@
   --band-light:   rgba(234, 91, 12, 0.10);
   --band-light-2: rgba(206, 31, 31, 0.07);
 
-  /* --- console: a job's captured output stays dark ----------------- */
-  --console:     #1F1A17;
-  --console-ink: #F4EFEA;
-
   /* --- type -------------------------------------------------------- */
-  --sans: "Geist", "Segoe UI Variable Text", "Segoe UI", "Leelawadee UI", system-ui, sans-serif;
-  --mono: "Geist Mono", "Cascadia Mono", Consolas, "Leelawadee UI", monospace;
+  --sans: "Geist", "Segoe UI Variable Text", "Segoe UI", "Leelawadee UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Geist Mono", "Cascadia Mono", Consolas, "Leelawadee UI", "Microsoft YaHei UI", monospace;
   --track-tight: -0.035em;
 
   /* --- space (4px base) -------------------------------------------- */

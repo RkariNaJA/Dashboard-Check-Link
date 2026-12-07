@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Your Systems') }} · Link Watch{% endblock %}
+
+{# Your Systems: the systems this person works in, as the dashboard's cards.
+   A DEMO list for now, the same for everyone ([your_systems] in
+   config.ini); later it will come from their AD account. #}
+{% block band %}
+<section class="band-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><a class="back" href="{{ url_for('dashboard') }}">&larr; {{ _('Dashboard') }}</a></p>
+      <h1>{{ _('Your Systems') }}</h1>
+      <p class="band-note">{{ _('A demo list for now, the same for everyone. Later it will come from your AD account.') }}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+{% from "_card.html" import tile with context %}
+{% if rows %}
+{# Search and the Type filter, as on the dashboard (the page script). #}
+{% set finder_filters = ['type'] %}
+{% include "_finder.html" %}
+{# Always shown here (is-static); the count is updated as you filter. #}
+<section class="app-results is-static your-systems" id="app-results" aria-live="polite" aria-labelledby="results-note">
+  <div class="table-head">
+    <h2 id="results-note">{{ _('{n} app', n=1) if rows | length == 1 else _('{n} apps', n=rows | length) }}</h2>
+    <span class="count-note">{{ _('down first') }} &middot; {{ _('clicks counted at /go/') }}</span>
+  </div>
+  <div class="apps">
+    {#- down first, as in an area; otherwise in the configured order -#}
+    {%- for r in rows if r.link.enabled and r.check and not r.check.ok %}{{ tile(r, r.link.group_name) }}{% endfor %}
+    {%- for r in rows if not (r.link.enabled and r.check and not r.check.ok) %}{{ tile(r, r.link.group_name) }}{% endfor %}
+  </div>
+  <div class="empty" id="results-empty" hidden><p></p></div>
+</section>
+{% else %}
+<div class="empty"><p>{{ _('No systems are listed yet.') }}</p></div>
+{% endif %}
+{% include "_page_script.html" %}
+{% endblock %}

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Link not found · Link Watch{% endblock %}
+{% block title %}{{ _('Link not found') }} · Link Watch{% endblock %}
 {% block content %}
 <div class="empty">
   <p><span class="short-link">/go/{{ slug }}</span></p>
-  <p>This short link doesn't exist (it may have been deleted).</p>
-  <p>Ask your IT team for the current link.</p>
+  <p>{{ _("This short link doesn't exist (it may have been deleted).") }}</p>
+  <p>{{ _('Ask your IT team for the current link.') }}</p>
 </div>
 {% endblock %}

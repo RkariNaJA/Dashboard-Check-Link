@@ -1,46 +1,5 @@
-/* Link Watch (HI-Tech Apparel) - data display: view tabs, the fleet strip, the band's
+/* Link Watch (HI-Tech Apparel) - data display: the fleet strip, the band's
    figures, the link table and the sparkline. Tokens in tokens.css. */
-
-/* ---- Links | Jobs tabs (inside the band) ----------------------------- */
-
-.view-toggle { display: flex; gap: var(--s5); padding-top: var(--s5); }
-.view-toggle a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  padding-bottom: var(--s2);
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--band-muted);
-  text-decoration: none;
-  transition: color var(--m-out) var(--m-ease);
-}
-.view-toggle a::after {
-  content: "";
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 2px;
-  background: var(--band-ink);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform var(--m-out) var(--m-ease);
-}
-.view-toggle a:hover { color: var(--band-ink); transition-duration: var(--m-in); }
-.view-toggle a:hover::after { transform: scaleX(1); transform-origin: left;
-                              transition-duration: var(--m-in); }
-.view-toggle a.active { color: var(--band-ink); }
-.view-toggle a.active::after { background: var(--brand-grad); height: 3px; transform: scaleX(1); }
-.view-toggle .count {
-  font: 500 13px var(--mono);
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: var(--r-sm);
-  background: var(--band-2);
-  color: var(--band-ink);
-  text-align: center;
-}
-.view-toggle .count-bad { background: var(--band-bad); color: #FFFFFF; }
 
 /* ---- the fleet strip: one segment per link, in table order ----------- */
 
@@ -203,7 +162,6 @@
 .dim { color: var(--muted); font-size: 13px; font-weight: 400; }
 td.dim { font-family: var(--mono); white-space: nowrap; }
 .links-table td.cell-link { min-width: 260px; }
-.row-disabled { opacity: 0.55; }
 
 .link-name { font-weight: 560; font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
 .link-name a { text-decoration: none; background: linear-gradient(currentColor, currentColor)
@@ -215,10 +173,6 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
   color: var(--accent-mark);
   overflow-wrap: anywhere;
 }
-/* short link + Copy stay on one line however long the slug gets */
-.short-cell { display: flex; align-items: center; gap: var(--s2); }
-.short-cell .short-link { min-width: 0; }
-.short-cell .btn-copy { margin-left: 0; flex: none; }
 .link-url {
   font: 13px var(--mono);
   color: var(--muted);
@@ -265,30 +219,6 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
 .spark rect { fill: var(--ink-2); }
 .spark .col-zero { fill: var(--line-2); }
 .spark .col-today { fill: var(--accent-mark); }
-
-/* ----------------------------------------------------- manage specifics */
-
-.manage-table .actions { flex-wrap: nowrap; }
-.manage-table .link-name { min-width: 130px; }
-.manage-table .link-url { min-width: 230px; max-width: 300px; word-break: normal;
-                          overflow-wrap: anywhere; }
-
-/* ---- a job's captured output ----------------------------------------- */
-/* A window onto the server's console, so nobody has to open one. */
-.section-head { margin: var(--s7) 0 var(--s3); }
-.section-head .dim { font-family: var(--mono); }
-.job-output {
-  max-height: 460px;
-  overflow: auto;
-  margin: 0;
-  padding: var(--s4) var(--s5);
-  background: var(--console);
-  color: var(--console-ink);
-  border-radius: var(--r-lg);
-  font: 13px/1.7 var(--mono);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
 
 /* ============================================================ app tiles */
 /* One tile per app, down ones first. The top edge is lit in the app's
@@ -350,103 +280,73 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
 .group-count { font: 13px var(--mono); color: var(--muted); }
 
 .app-group { margin-top: var(--s7); }
+/* on Your Systems the cards are the page's first section */
+.app-group.your-systems { margin-top: 0; }
+.your-systems .table-head h2 { white-space: nowrap; }
 
+/* ---- the app card, laid out as on the Digital Hub -------------------- */
 .apps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 10px;
 }
-/* fixed columns so the rows stay even: 4 on a wall screen, 2 on a tablet */
-@media (min-width: 2200px) { .apps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 1100px) { .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px)  { .apps { grid-template-columns: minmax(0, 1fr); } }
 .app {
-  position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  gap: 6px;
+  min-width: 0;
+  background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: var(--s4) var(--s5) var(--s5);
-  overflow: hidden;
-  box-shadow: var(--shadow-1);
-  transition: border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease);
+  border-radius: 12px;
+  padding: 12px 14px;
 }
-.app:hover { border-color: var(--line-2); box-shadow: var(--shadow-2);
-             transition-duration: var(--m-in); }
-.app::before {                        /* the lit top edge */
-  content: "";
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 3px;
-  background: var(--wait);
+.app-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2); }
+.app-title { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+/* a down system: its header becomes a red band across the top of the card,
+   with a dot and the word Down, and the card gets a red border */
+.app.is-down { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.app.is-down .app-head {
+  margin: -12px -14px 0;
+  padding: 10px 14px;
+  background: var(--bad-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
+  border-radius: 11px 11px 0 0;
 }
-.app.is-up::before   { background: var(--ok);  box-shadow: 0 0 18px 1px var(--ok-glow); }
-.app.is-down::before { background: var(--bad); box-shadow: 0 0 22px 2px var(--bad-glow); }
-.app.is-down {
-  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
-  background: linear-gradient(180deg, var(--bad-soft), transparent 55%), var(--panel);
-  box-shadow: 0 0 40px -12px var(--bad-glow);
+.app.is-down .app-name { color: var(--bad); }
+.app-down {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600;
+  color: var(--bad);
 }
-.app.is-paused { opacity: .55; }
-
-.app-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-bottom: var(--s4);
-}
-.app-top .status { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.app-checked { font: 13px var(--mono); color: var(--muted); white-space: nowrap; }
+.app-down .dot { width: 7px; height: 7px; border-radius: 50%; flex: none;
+                 background: var(--bad); box-shadow: 0 0 8px var(--bad-glow); }
 .app-name {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin-bottom: var(--s1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
-.app .link-url { max-width: none; }
+.app-desc { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.app-dept { margin: 0; font-size: 12.5px; color: var(--ink); }
+.app-dept b { font-weight: 600; color: var(--muted); }
+.app-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.app-sim { margin: 0; font-size: 12.5px; color: var(--warn); }
+.app-foot { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 600; }
+.app-foot span { color: var(--muted); font-weight: 500; }
+.app-open { color: var(--accent-mark); }
 
-.app-figs {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
-  margin: var(--s5) 0 var(--s4);
-  border-top: 1px solid var(--line);
-}
-.app-figs > div { padding-top: var(--s3); }
-.app-figs > div + div { padding-left: var(--s3); border-left: 1px solid var(--line); }
-.app-figs dt { font-size: 13px; font-weight: 500; color: var(--muted); }
-.app-figs dd {
-  margin: 2px 0 0;
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+/* tags on the card: stage colours as on the Hub, the rest grey */
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: var(--r-pill);
+  padding: 2px 10px;
+  font-size: 12px; font-weight: 600;
   white-space: nowrap;
 }
-.app-figs dd small { font-size: 14px; font-weight: 400; letter-spacing: 0;
-                     color: var(--muted); margin-left: 3px; }
-.app.is-up .app-figs .fig-ms { color: var(--ok); }
-
-.app-chart { margin-top: auto; }
-.app-chart .app-label { display: flex; justify-content: space-between;
-                        font: 13px var(--mono); color: var(--muted); margin-bottom: var(--s2); }
-.app-spark { display: block; width: 100%; height: 48px; }
-.app-spark rect { fill: var(--ink-2); opacity: .85; }
-.app-spark .col-zero { fill: var(--line-2); opacity: 1; }
-.app-spark .col-today { fill: var(--accent-mark); opacity: 1; }
-
-.app-actions {
-  display: flex;
-  gap: var(--s2);
-  margin-top: var(--s4);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--line);
-}
-.app-actions form { display: flex; flex: 1; }
-.app-actions .btn { flex: 1; }
+.pill-idle, .stage-PL, .stage-S0 { background: var(--idle); color: var(--muted); }
+.stage-S5 { background: var(--ok-soft); color: var(--ok); }
+.stage-LL { background: var(--info-soft); color: var(--info); }
+.stage-S1, .stage-S2, .stage-S3, .stage-S4 { background: var(--warn-soft); color: var(--warn); }
 
 /* ============================================================ responsive */
 

@@ -7,36 +7,39 @@ Diagrams of the Link Watch dashboard, drawn from the code.
 What runs where and what talks to what.
 
 ```text
-┌──────────────────────────┐        ┌────────────────────────────────┐        ┌──────────────────────────┐
-│ Team browser             │───────▶│ Link Watch (app.py)            │───────▶│ Internal web apps        │
-│ http://SERVER:8090       │  HTTP  │ Flask · python app.py · :8090  │  GET   │ (the links' real URLs)   │
-│                          │◀───────│                                │◀───────│                          │
-│ Pages:                   │  HTML  │ Routes:                        │ status │ barcode, forming-box,    │
-│  /         dashboard     │        │  /go/<slug>    count + 302     │        │ bom-query-web :8000,     │
-│  /manage   add/edit      │        │  /             dashboard       │        │ pps :5001/:8080,         │
-│  /jobs/<slug>            │        │  /manage       links CRUD      │        │ omni-receive :9070,      │
-│ Favorites: in browser    │        │  /links/<id>/start|restart     │───────▶│ po-tracking :9000, ...   │
-│ Reloads every 60 s       │        │  /services/start-all           │ start  │                          │
-└──────────────────────────┘        │  /refresh      check now       │        └──────────────────────────┘
-                                    │  /jobs/<slug>/report (POST)    │
-┌──────────────────────────┐        │                                │
-│ Job server (any host)    │───────▶│ APScheduler (in-process):      │
-│ Windows Scheduled Task   │  POST  │  health checks every 30 min    │
-│                          │        │  purge job_runs every 24 h     │
-│ report.py <slug>         │  JSON  │                                │
-│ --url http://SERVER:8090 │        │ Settings: config.ini + .env    │
-│ -- <the job command>     │        └───────────────┬────────────────┘
-└──────────────────────────┘                        │ SQLite
-                                                    ▼
-                                    ┌────────────────────────────────┐
-                                    │ data.db                        │
-                                    │                                │
-                                    │ links       slug -> url, group │
-                                    │             description, owner │
-                                    │ daily_hits  link/day/ip        │
-                                    │ checks      kept 30 days       │
-                                    │ job_runs    kept 90 days       │
-                                    └────────────────────────────────┘
+┌──────────────────────────┐        ┌──────────────────────────────────┐        ┌──────────────────────────┐
+│ Team browser             │───────▶│ Link Watch (app.py)              │───────▶│ Internal web apps        │
+│ http://SERVER:8090       │  HTTP  │ Flask · python app.py · :8090    │  GET   │ (the links' real URLs)   │
+│                          │◀───────│ view-only: changes nothing       │◀───────│                          │
+│ Pages:                   │  HTML  │                                  │ status │ 26 of the 60 Hub         │
+│  /             dashboard │        │ Routes:                          │        │ systems have a link;     │
+│  /new-system   how to    │        │  /go/<slug>   count + 302        │        │ the rest: not listed     │
+│                build     │        │  /            dashboard          │        │ yet, never pinged        │
+│  /requests     requests  │        │  /new-system  how to build       │        │                          │
+│  /your-systems your      │        │  /requests    requests           │        │ (started outside it)     │
+│                systems   │        │  /your-systems demo list         │        └──────────────────────────┘
+│                          │        │  /lang        language cookie    │
+│ Top bar Menu: Requests,  │        │                                  │
+│  Your Systems,           │        │ APScheduler (in-process):        │
+│  Favorites, How to build │        │  health checks every 30 min      │
+│  (favorites in browser)  │        │                                  │
+│                          │        │ Settings: config.ini + .env      │
+│ Reloads every 60 s       │        └────────────────┬─────────────────┘
+└──────────────────────────┘                         │
+                               ┌─────────────────────┴─────────────────────┐
+                               │ SQLite                                    │ import
+                               ▼                                           ▼
+               ┌────────────────────────────────┐          ┌────────────────────────────────┐
+               │ data.db                        │          │ task_tracker.py                │
+               │                                │          │ MOCK DATA, later the           │
+               │ links       60 Hub systems:    │          │ Task Tracker                   │
+               │             area, type, stage, │          │                                │
+               │             departments, site, │          │ 127 requests, snapshot         │
+               │             similar tool...    │          │ of 4 Dec 2026                  │
+               │             (IT edits)         │          │ requests_for(dept, name)       │
+               │ daily_hits  link / day / ip    │          │ count_flags()                  │
+               │ checks      kept 30 days       │          └────────────────────────────────┘
+               └────────────────────────────────┘
 ```
 
 ## 2. Short link click
@@ -47,21 +50,24 @@ How `/go/<slug>` counts a click and forwards the user.
 ┌──────────────────────────┐        ┌────────────────────────────────────┐        ┌──────────────────────┐
 │ User clicks short link   │───────▶│ go(slug) in app.py                 │        │ Real destination     │
 │ http://SERVER:8090       │  GET   │                                    │        │ link.url             │
-│       /go/hr-form        │        │ 1. SELECT link WHERE slug = ?      │        │ (the internal app)   │
-└──────────────────────────┘        │    not found? -> missing.html 404  │        │                      │
+│       /go/task-tracker   │        │ 1. SELECT link WHERE slug = ?      │        │ (the internal app)   │
+└──────────────────────────┘        │    not found, or no URL yet?       │        │                      │
+                                    │    -> missing.html 404             │        │                      │
                                     │ 2. enabled? -> record_click()      │        │                      │
                                     │    IP = X-Forwarded-For or remote  │        │                      │
                                     │ 3. 302 redirect to link.url        │───────▶│                      │
                                     │    (302 so browsers never cache    │  302   │                      │
-                                    │     it and every click counts)     │        └──────────────────────┘
-                                    └─────────────────┬──────────────────┘
+                                    │     it and every click counts)     │        │                      │
+                                    └─────────────────┬──────────────────┘        └──────────────────────┘
                                                       │ UPSERT hits + 1
                                                       ▼
                                     ┌────────────────────────────────────┐
                                     │ data.db · daily_hits               │
                                     │ one row per link / day / IP        │
-                                    │ -> clicks today, visitors, 14-day  │
-                                    │    trend on the dashboard          │
+                                    │                                    │
+                                    │ not shown on the page any more:    │
+                                    │ read with SQL (developer guide,    │
+                                    │ "Reading the click counts")        │
                                     └────────────────────────────────────┘
 ```
 
@@ -74,11 +80,12 @@ How the dashboard decides a link is Up or Down.
 │ Triggers                   │───────▶│ collector.py                       │───────▶│ Each link's URL      │
 │                            │ calls  │ run_health_checks()                │  GET   │                      │
 │ APScheduler 'health'       │        │                                    │◀───────│ answers, or times    │
-│  every 30 min, first run   │        │ 1. SELECT enabled links            │ status │ out / refuses        │
-│  5 s after startup         │        │ 2. check_one_link() each:          │        └──────────────────────┘
-│ POST /refresh (button)     │        │    GET url, timeout 10 s,          │
-│ Add link -> check that one │        │    ssl_verify off, no proxy        │
-└────────────────────────────┘        │    ok = status < 400               │
+│  every 30 min, first run   │        │ 1. SELECT links WHERE enabled = 1  │ status │ out / refuses        │
+│  5 s after startup         │        │    AND url != ''                   │        │                      │
+│ (no button: the page is    │        │ 2. check_one_link() each, in turn: │        │                      │
+│  view-only)                │        │    GET url, timeout 10 s,          │        └──────────────────────┘
+└────────────────────────────┘        │    ssl_verify off, no proxy        │
+                                      │    ok = status < 400               │
                                       │ 3. DELETE checks > 30 days         │
                                       └─────────────────┬──────────────────┘
                                                         │ INSERT row
@@ -88,72 +95,88 @@ How the dashboard decides a link is Up or Down.
                                       │ checked_at, ok, status_code,       │
                                       │ response_ms, error                 │
                                       └─────────────────┬──────────────────┘
-                                                        │ last 48 checks per link
+                                                        │ newest check per link
                                                         ▼
                                       ┌────────────────────────────────────┐
-                                      │ Dashboard                          │
-                                      │ Up / Down dot, uptime %,           │
-                                      │ status strip in detail pop-up      │
+                                      │ Dashboard (the band and boxes)     │
+                                      │                                    │
+                                      │ N of M apps online, a red tag      │
+                                      │ per down app, the health donut,    │
+                                      │ Online / Down, each area box lit   │
+                                      │ red while it has a down app,       │
+                                      │ a down card's header turns red     │
                                       └────────────────────────────────────┘
 ```
 
-## 4. Start / Restart buttons
+## 4. Requests related to you
 
-How the dashboard launches the apps listed in `[process:*]` sections.
+How `/requests` decides whose requests to show, and whose turn each one is. The requests are mock data for now.
 
 ```text
-┌────────────────────────┐        ┌────────────────────────────────────┐        ┌────────────────────────────┐
-│ Dashboard buttons      │───────▶│ app.py                             │        │ runner.launch(proc)        │
-│                        │  POST  │                                    │        │                            │
-│ Start    (one link)    │        │ Start / Start all:                 │        │ 1. cwd exists? no -> error │
-│ Restart  (one link)    │        │ 1. no [process:*] for it? -> error │        │ 2. port set and taken?     │
-│ Start all (every link  │        │ 2. live check: online? -> skip     │        │    -> error, use Restart   │
-│   that is down)        │        │ 3. runner.start_link()             │───────▶│ 3. cmd.exe /c <command>    │
-└────────────────────────┘        │ Restart:                           │  each  │    detached, no stdin      │
-                                  │ 1. runner.restart_link()           │        │ 4. output appended to      │
-                                  │    stop_port(port) via netstat     │        │    logs/<name>.log         │
-                                  │    + taskkill /T /F, then launch   │        └─────────────┬──────────────┘
-                                  │                                    │                      │ spawns
-                                  │ 4. wait 4 s, re-check each link    │                      ▼
-                                  │ 5. flash result, back to group     │        ┌────────────────────────────┐
-                                  └────────────────────────────────────┘        │ The app process            │
-                                                                                │ e.g. npm run dev,          │
-                                                                                │ py -m uvicorn ... --port   │
-                                                                                └────────────────────────────┘
+┌──────────────────────────┐        ┌──────────────────────────────────────┐
+│ Browser                  │───────▶│ requests_page() in app.py            │
+│ /requests?dept=mer       │  GET   │                                      │
+│          &name=...       │◀───────│ 1. dept, name from the URL, else     │
+│                          │  HTML  │    cookies req_dept / req_name,      │
+│ Form: Scope of work,     │        │    else Production                   │
+│ Your name on requests    │        │ 2. clean: dept must be a known       │
+│                          │        │    department, name max 60 chars     │
+│ Show all -> ?all=1       │        │ 3. task_tracker.requests_for()       │
+└──────────────────────────┘        │ 4. render requests.html: 6 cards,    │
+                                    │    or all with ?all=1                │
+                                    │ 5. URL had dept or name? ->          │
+                                    │    save both in cookies, 1 year      │
+                                    └──────────────────┬───────────────────┘
+                                                       │ requests_for(dept, name)
+                                                       ▼
+                                    ┌──────────────────────────────────────┐
+                                    │ task_tracker.py (MOCK DATA)          │
+                                    │                                      │
+                                    │ mine = same department, or the       │
+                                    │ requester's name contains name       │
+                                    │                                      │
+                                    │ flag from the tracker status:        │
+                                    │  Test Success -> need  (red)         │
+                                    │  Wait Summary -> maybe (amber)       │
+                                    │  anything else -> none (grey)        │
+                                    │                                      │
+                                    │ sorted: need, maybe, none;           │
+                                    │ then furthest step, newest           │
+                                    └──────────────────────────────────────┘
 ```
 
-## 5. Scheduled job reports
+## 5. The Menu, on every page
 
-How a batch job on another server reports its run, and how its status is worked out.
+Where the top bar's Menu leads, where its number comes from, and where the Your Systems page gets its list.
 
 ```text
-┌──────────────────────────┐        ┌────────────────────────────────┐        ┌────────────────────────────┐
-│ Windows Scheduled Task   │───────▶│ reporter/report.py             │───────▶│ app.py report_job_run()    │
-│ on the job's own server  │  runs  │ standard library only          │  JSON  │ POST /jobs/<slug>/report   │
-│                          │        │                                │◀───────│                            │
-│ runs report.py instead   │        │ 1. run the job, capture        │  201   │ 1. X-Job-Token ok? no->401 │
-│ of the job directly      │        │    stdout + stderr (UTF-8)     │        │ 2. [job:<slug>]? no -> 404 │
-└──────────────────────────┘        │ 2. POST result, 3 tries,       │        │ 3. fields valid? no -> 400 │
-                                    │    5 s apart, 15 s timeout     │        │ 4. record_job_run() -> 201 │
-                                    │ 3. all failed? -> write        │        └─────────────┬──────────────┘
-                                    │    report_errors.log           │                      │ INSERT
-                                    │ 4. exit with the JOB's code    │                      ▼
-                                    └────────────────────────────────┘        ┌────────────────────────────┐
-                                                                              │ data.db · job_runs         │
-                                                                              │ exit_code, duration,       │
-                                                                              │ host, output_tail (8000)   │
-                                                                              └─────────────┬──────────────┘
-                                                                                            │ derive_status()
-                                                                                            ▼
-                                                                              ┌────────────────────────────┐
-                                                                              │ Jobs view + /jobs/<slug>   │
-                                                                              │                            │
-                                                                              │ never   no report yet      │
-                                                                              │ overdue > expect_every     │
-                                                                              │         + grace            │
-                                                                              │ failed  exit_code != 0     │
-                                                                              │ ok      otherwise          │
-                                                                              └────────────────────────────┘
+┌────────────────────────────────┐        ┌──────────────────────────────────────┐
+│ base.html (every page)         │───────▶│ app.py                               │
+│ the top bar's Menu             │ calls  │                                      │
+│                                │◀───────│ requests_needing_you()               │
+│ <details id="main-menu">       │  data  │  cookies req_dept / req_name ->      │
+│  opens without a script;       │        │  count of flag 'need'                │
+│  closes on a pick, a click     │        │  -> the red number on item 1         │
+│  outside, or Esc               │        │                                      │
+│                                │        │ your_systems(), for the              │
+│ 1. Requests related to you     │        │ /your-systems page (item 2):         │
+│    -> /requests                │        │  [your_systems] slugs in             │
+│ 2. Your Systems                │        │  config.ini -> card rows from        │
+│    -> /your-systems            │        │  data.db, in that order              │
+│ 3. Favorites -> /?fav=1        │        │  (DEMO; later: ask AD instead)       │
+│ 4. How to build                │        └──────────────────────────────────────┘
+│    -> /new-system              │
+└───────────────┬────────────────┘
+                │ item 3 (dashboard)
+                ▼
+┌────────────────────────────────┐
+│ static/dashboard.js            │
+│                                │
+│ #fav-toggle: switch the        │
+│ Favorites view in place        │
+│ (stars in localStorage),       │
+│ light the Menu button          │
+└────────────────────────────────┘
 ```
 
 ## 6. Startup
@@ -163,24 +186,25 @@ What happens when `python app.py` runs.
 ```text
 ┌──────────────────────────┐        ┌────────────────────────────────────┐
 │ python app.py            │───────▶│ Module load (app.py)               │
-│ (started by hand or by   │ import │                                    │
-│ a Task 'At startup')     │        │ 1. read .env, fill ${NAME}         │
+│ (the Windows service     │ import │                                    │
+│ pck-dashboard, at boot)  │        │ 1. read .env, fill ${NAME}         │
 └──────────────────────────┘        │    in config.ini                   │
-                                    │ 2. jobs.load_jobs()   [job:*]      │
-                                    │ 3. runner.load_processes()         │
-                                    │                       [process:*]  │
-                                    │ 4. groups.load_order()             │
+                                    │ 2. groups.load_order()  the areas  │
+                                    │ 3. [your_systems] slugs,           │
+                                    │    [user] mock_name (mockup)       │
+                                    │ 4. task_tracker: build the         │
+                                    │    mock request list               │
                                     └─────────────────┬──────────────────┘
                                                       │ main()
                                                       ▼
                                     ┌────────────────────────────────────┐
                                     │ main()                             │
                                     │                                    │
-                                    │ 1. db.init_db() (create tables)    │
+                                    │ 1. db.init_db() (create tables,    │
+                                    │    add missing columns, e.g. the   │
+                                    │    Hub card's)                     │
                                     │ 2. sample_mode? -> seed demo data  │
-                                    │ 3. print which links got a Start   │
-                                    │    button, warn on unmatched slug  │
-                                    │ 4. start APScheduler               │
-                                    │ 5. app.run(0.0.0.0, 8090)          │
+                                    │ 3. start APScheduler (health)      │
+                                    │ 4. app.run(0.0.0.0, 8090)          │
                                     └────────────────────────────────────┘
 ```

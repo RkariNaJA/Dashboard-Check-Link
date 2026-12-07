@@ -1,0 +1,51 @@
+{# The app card, laid out as on the Digital Hub. Used by dashboard.html and
+   your_systems.html: {% from "_card.html" import tile with context %}.
+   r = a row from app.load_dashboard_rows(); group = the area it sits in. #}
+{# One card per app, laid out as on the Digital Hub: name and star, what
+   it does, departments, type / stage / site tags, a similar tool, and the
+   link. `group` is the section it sits in - searched and filtered on.
+   The link goes through /go/ so the visit is still counted. #}
+{% macro tile(r, group) %}
+{%- set l = r.link -%}
+{%- set kind = l.link_type if l.link_type in link_types else 'system' -%}
+{%- set depts = department_names(l.departments) -%}
+{#- down: watched, checked, and the last check failed. Its header turns red,
+    with a dot and the word Down (never colour alone). -#}
+{%- set down = l.enabled and r.check and not r.check.ok -%}
+<article class="app{{ ' is-down' if down }}" data-id="{{ l.id }}"
+         data-type="{{ kind }}" data-group="{{ group }}"
+         data-stage="{{ l.stage }}" data-depts="{{ l.departments }}"
+         data-search="{{ [l.name, l.slug, group, group_label(group), kind, type_label(kind), l.description, l.owner, depts, stage_label(l.stage), scope_label(l.scope), l.similar_to] | select | unique | join(' ') | lower }}">
+  <div class="app-head">
+    <div class="app-title">
+      <h3 class="app-name">{{ l.name }}</h3>
+      {%- if down %}
+      <span class="app-down"><span class="dot"></span>{{ _('Down') }}
+        {%- if r.check.status_code %} · {{ r.check.status_code }}{% elif r.check.error %} · {{ r.check.error }}{% endif %}</span>
+      {%- endif %}
+    </div>
+    <button type="button" class="fav-btn" data-fav="{{ l.id }}" data-name="{{ l.name }}"
+            aria-pressed="false" aria-label="{{ _('Add {name} to favorites', name=l.name) }}" title="{{ _('Add to favorites') }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>
+    </button>
+  </div>
+  {% if l.description or l.description_pending %}
+  <p class="app-desc">{{ l.description }}
+    {%- if l.description_pending %}{{ ' ' if l.description }}{{ _('Description to be added by the owner.') }}{% endif %}</p>
+  {% endif %}
+  {% if depts %}<p class="app-dept"><b>{{ _('Department') }}:</b> {{ depts }}</p>{% endif %}
+  <div class="app-tags">
+    {%- include "_type_tag.html" -%}
+    {%- if l.stage %}<span class="pill stage-{{ l.stage }}">{{ stage_label(l.stage) }}</span>{% endif -%}
+    {%- if l.scope %}<span class="pill pill-idle">{{ scope_label(l.scope) }}</span>{% endif -%}
+    {%- if l.proposed %}<span class="pill pill-idle">{{ _('Proposed for other plants') }}</span>{% endif -%}
+  </div>
+  {% if l.similar_to %}<p class="app-sim">{{ _('Similar tool: {x}', x=l.similar_to) }}</p>{% endif %}
+  <div class="app-foot">
+    {%- if l.url %}<a class="app-open" href="{{ url_for('go', slug=l.slug) }}" target="_blank" rel="noopener">
+      {{- _('Open in Hitech Platform') if l.host_system == 'Hitech Platform' else _('Open system') }} &#8599;</a>
+    {%- else %}<span>{{ _('Link not listed yet. Ask the owner or the central team.') }}</span>{% endif -%}
+  </div>
+</article>
+{% endmacro %}

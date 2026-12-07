@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='components.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='filters.css') }}">
 <script>
 /* Favorites are kept in this browser, not on the server: there is no
    login, so each person's PC remembers its own starred apps by link id. */
@@ -61,17 +62,72 @@ window.LW = (function () {
       </a>
       <nav class="nav">
         <a href="{{ url_for('dashboard') }}"
-           class="{{ 'active' if request.endpoint in ('dashboard', 'job_detail') }}">Dashboard</a>
-        <a href="{{ url_for('manage') }}"
-           class="{{ 'active' if request.endpoint in ('manage', 'edit_link') }}">Manage links</a>
-        {# Shows only the apps this person starred. On the dashboard the page
-           script switches the view in place; elsewhere it is a plain link. #}
-        <a href="/?fav=1" id="fav-toggle"
-           class="nav-fav{{ ' active' if request.endpoint == 'dashboard' and request.args.get('fav') == '1' }}">
+           class="{{ 'active' if request.endpoint == 'dashboard' }}">{{ _('Dashboard') }}</a>
+        {# Menu: Requests related to you, Your Systems, Favorites and How to
+           build in one place. <details> opens and closes without any script. The count
+           of requests waiting on this person is on its item inside. #}
+        {% set waiting = requests_needing_you() %}
+        {% set fav_view = request.endpoint == 'dashboard' and request.args.get('fav') == '1' %}
+        <details class="nav-menu" id="main-menu">
+          <summary class="{{ 'active' if request.endpoint in ('requests_page', 'your_systems_page', 'new_system') or fav_view }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            {{ _('Menu') }}
+            <svg class="chev" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <div class="nav-menu-list">
+            {# Mock data for now; later the Task Tracker. #}
+            <a href="{{ url_for('requests_page') }}" class="{{ 'active' if request.endpoint == 'requests_page' }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4h6v3H9z"/><path d="M15 5.5h2.5A1.5 1.5 0 0 1 19 7v12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V7a1.5 1.5 0 0 1 1.5-1.5H9"/>
+                <path d="M9 12.5l2 2 4-4"/></svg>
+              <span class="menu-text">{{ _('Requests related to you') }}</span>
+              {%- if waiting %}<span class="menu-badge">{{ waiting }}</span>{% endif %}</a>
+            {# Its own page; a demo list for now ([your_systems] in
+               config.ini), later from the person's AD account. #}
+            <a href="{{ url_for('your_systems_page') }}" class="{{ 'active' if request.endpoint == 'your_systems_page' }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+              <span class="menu-text">{{ _('Your Systems') }}</span></a>
+            {# Shows only the apps this person starred. On the dashboard the
+               page script switches the view in place; elsewhere it is a
+               plain link. #}
+            <a href="/?fav=1" id="fav-toggle" class="{{ 'active' if fav_view }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z"/></svg>
+              <span class="menu-text">{{ _('Favorites') }}</span>
+              <span class="menu-badge menu-badge-quiet" data-fav-count hidden></span></a>
+            {# How a new system gets built, copied from the Digital Hub #}
+            <a href="{{ url_for('new_system') }}" title="{{ _('How a new system gets built') }}"
+               class="{{ 'active' if request.endpoint == 'new_system' }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="4" width="6" height="5" rx="1.2"/><rect x="14.5" y="15" width="6" height="5" rx="1.2"/>
+                <path d="M9.5 6.5h3.5a2.5 2.5 0 0 1 2.5 2.5v6"/></svg>
+              <span class="menu-text">{{ _('How to build') }}</span></a>
+          </div>
+        </details>
+        {# The language picker. A plain GET form, so it works without the
+           script too; /lang stores the choice in a cookie and comes back. #}
+        <form class="lang-form" action="{{ url_for('set_language') }}" method="get">
+          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          <label class="sr-only" for="lang-pick">{{ _('Language') }}</label>
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z"/>
-          </svg>
-          Favorites <span class="fav-count" data-fav-count hidden></span></a>
+            <circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z"/></svg>
+          <select id="lang-pick" name="lang" onchange="this.form.submit()">
+            {% for code in langs %}<option value="{{ code }}" lang="{{ code }}"{{ ' selected' if code == lang }}>{{ lang_names[code] }}</option>{% endfor %}
+          </select>
+          <noscript><button class="btn btn-small" type="submit">{{ _('Change') }}</button></noscript>
+        </form>
+        {# Who is signed in, last in the bar, after the language picker. A MOCKUP name for now ([user] mock_name in
+           config.ini); later the login name from the main web. #}
+        {% set user_name = current_user_name() %}
+        {% if user_name %}
+        <span class="nav-user" title="{{ _('Signed in as {name}', name=user_name) }}">
+          <span class="nav-user-badge" aria-hidden="true">{{ initials(user_name) }}</span>
+          <span class="sr-only">{{ _('Signed in as {name}', name=user_name) }}</span>
+          <span class="nav-user-name" aria-hidden="true">{{ user_name }}</span>
+        </span>
+        {% endif %}
       </nav>
     </div>
   </header>
@@ -89,34 +145,24 @@ window.LW = (function () {
 
 <footer class="footer">
   <div class="wrap">
-    HI-Tech Apparel &middot; IT &middot; clicks are counted by the short /go/ links
-    &middot; status from periodic health checks &middot; data stays on this server.
+    HI-Tech Apparel &middot; IT &middot; {{ _('clicks are counted by the short /go/ links') }}
+    &middot; {{ _('status from periodic health checks') }} &middot; {{ _('data stays on this server.') }}
   </div>
 </footer>
 
-<script>
-LW.paintCount();
-document.addEventListener('click', function (e) {
-  var btn = e.target.closest('.btn-copy');
-  if (!btn) return;
-  var text = btn.dataset.link;
-  function done() {
-    btn.textContent = 'Copied'; btn.classList.add('is-done');
-    setTimeout(function () { btn.textContent = 'Copy';
-                             btn.classList.remove('is-done'); }, 1600);
-  }
-  function fallback() {          // plain http on the intranet, or no permission
-    var ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta);
-    ta.select(); document.execCommand('copy');
-    document.body.removeChild(ta); done();
-  }
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(done).catch(fallback);
-  } else {
-    fallback();
-  }
-});
+<script>LW.paintCount();
+/* The menu closes on a click elsewhere, on Escape, and once something in
+   it has been picked. */
+(function () {
+  var menu = document.getElementById('main-menu');
+  if (!menu) return;
+  document.addEventListener('click', function (e) {
+    if (menu.open && (!menu.contains(e.target) || e.target.closest('.nav-menu-list a'))) menu.open = false;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();
 </script>
 </body>
 </html>

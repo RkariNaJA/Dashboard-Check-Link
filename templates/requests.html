@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Requests related to you') }} · Link Watch{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='requests.css') }}">
+{% endblock %}
+
+{# Copied from the Hi-Tech Digital Hub's "Requests related to you".
+   MOCK DATA for now (task_tracker.py, a snapshot); later the Task Tracker
+   itself, and AD for who "you" are. Titles, names and tracker statuses
+   stay as recorded. #}
+{% block band %}
+<section class="band-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><a class="back" href="{{ url_for('dashboard') }}">&larr; {{ _('Dashboard') }}</a></p>
+      <h1>{{ _('Requests related to you') }}</h1>
+      <p class="band-note">{{ _('Task progress is a snapshot from 4 Dec 2026, not live.') }}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+{% set flags = {'need': _('Your input needed'), 'maybe': _('May need your input'), 'none': _('No action for you')} %}
+{% set why = {
+  'S': _('The requirement is not confirmed yet. Check with the Wisdom team whether they are waiting for you.'),
+  'Q': _('Queued for a programmer. Nothing needed from you.'),
+  'D': _('Being developed. Nothing needed from you.'),
+  'T': _('Waiting for the Wisdom team to test. Nothing needed from you.'),
+  'G': _('The Wisdom team is testing. Nothing needed from you.'),
+  'U': _('Team testing passed. Your turn to test and confirm.')} %}
+{% set steps = [_('Requirement'), _('Queued'), _('Develop'), _('Test')] %}
+
+{# Who "you" are, until AD can tell. A plain GET form: works without the
+   script; the department list submits itself when changed. #}
+<form class="req-profile" action="{{ url_for('requests_page') }}" method="get">
+  <label><span>{{ _('Scope of work') }}</span>
+    <select name="dept" onchange="this.form.submit()">
+      {% for code, label in departments.items() %}
+      <option value="{{ code }}"{{ ' selected' if code == dept }}>{{ label }}</option>
+      {% endfor %}
+    </select></label>
+  <label><span>{{ _('Your name on requests (optional)') }}</span>
+    <input type="text" name="name" value="{{ name }}" placeholder="K.Soun" autocomplete="off" maxlength="60"></label>
+  <button class="btn" type="submit">{{ _('Show') }}</button>
+</form>
+
+<section class="req-panel" aria-labelledby="req-h">
+  <header>
+    <h2 id="req-h">{{ _('Requests related to you') }}</h2>
+    <span class="req-snap">{{ _('Task Tracker snapshot, 4 Dec 2026') }}</span>
+  </header>
+  <div class="req-counts">
+    <span class="flag flag-need">{{ _('{n} need your input', n=counts.need) }}</span>
+    <span class="flag flag-maybe">{{ _('{n} may need your input', n=counts.maybe) }}</span>
+    <span class="flag flag-none">{{ _('{n} with the central team', n=counts.none) }}</span>
+  </div>
+
+  {% if tasks %}
+  <ul class="tasks">
+    {% for t in tasks %}
+    <li class="task t-{{ t.flag }}">
+      <div>
+        <div class="tt">{{ t.title }}</div>
+        <div class="meta">#{{ t.id }}
+          {%- if t.dept_name %} · {{ t.dept_name }}{% endif %}
+          {%- if t.requester %} · {{ _('asked by {x}', x=t.requester) }}{% endif %} · {{ t.status_label }}</div>
+      </div>
+      <span class="flag flag-{{ t.flag }}">{{ flags[t.flag] }}</span>
+      <div class="steps" aria-hidden="true">
+        {%- for s in steps %}<i class="{{ 'done' if loop.index0 < t.step else ('now' if loop.index0 == t.step) }}"></i>{% endfor -%}
+      </div>
+      <div class="steplabels">
+        {%- for s in steps %}<span class="{{ 'now' if loop.index0 == t.step }}">{{ s }}</span>{% endfor -%}
+      </div>
+      <div class="why">{{ why[t.status] }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if total > shown_max %}
+  <a class="btn btn-small req-more" href="{{ url_for('requests_page', all=None if show_all else 1) }}">
+    {{- _('Show fewer') if show_all else _('Show all {n} requests', n=total) }}</a>
+  {% endif %}
+  {% else %}
+  <p class="req-empty">{{ _('No open requests for {fn} in the snapshot. Add your name above to see requests you raised yourself.', fn=departments[dept]) }}</p>
+  {% endif %}
+
+  <p class="req-rule">{{ _('How the flag is set: Test Success means it is your turn to test and confirm. Wait Summary means the requirement is not confirmed yet, so the team may be waiting for you. Everything else is with the Wisdom team. Titles are shortened and translated from the tracker.') }}</p>
+</section>
+{% endblock %}

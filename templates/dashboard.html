@@ -1,88 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · Link Watch{% endblock %}
-{# No meta refresh: it would close an open detail pop-up. The script at the
-   bottom reloads every minute instead, and waits while one is open. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='detail.css') }}">
-{# A search or the favorites view in the URL: switch before first paint, so
-   the minute reload does not flash the group boxes. #}
-<script>if (/[?&](fav=1|q=[^&])/.test(location.search)) document.documentElement.classList.add('is-filtering');</script>
+{% block title %}{{ _('Dashboard') }} · Link Watch{% endblock %}
+{# No meta refresh: it would wipe a search being typed. The page script
+   reloads every minute instead, and waits until the typing is done. #}
+{% block head %}
+{# A search, a filter or the favorites view in the URL: switch before
+   first paint, so the minute reload does not flash the group boxes. #}
+<script>if (/[?&](fav=1|(q|type|g|stage|dept)=[^&])/.test(location.search)) document.documentElement.classList.add('is-filtering');</script>
 {% endblock %}
 
 {% block band %}
-{# One page, two questions: is the web app up, and did the batch job run. #}
-<div class="wrap">
-  <nav class="view-toggle">
-    <a href="{{ url_for('dashboard') }}"
-       class="{{ 'active' if view == 'links' }}">
-      Links <span class="count">{{ summary.total }}</span></a>
-    <a href="{{ url_for('dashboard', view='jobs') }}"
-       class="{{ 'active' if view == 'jobs' }}">
-      Jobs <span class="count">{{ job_summary.total }}</span>
-      {%- if job_summary.overdue or job_summary.failed %}
-      <span class="count count-bad">{{ job_summary.overdue + job_summary.failed }}</span>
-      {%- endif %}</a>
-  </nav>
-</div>
-
-{% if view == 'jobs' %}
-{# ---------------------------------------------------------- jobs band #}
-{% set ns = namespace(bad=[]) %}
-{% for r in job_rows %}{% if r.status in ('failed', 'overdue') %}
-  {% set ns.bad = ns.bad + [r.job.name] %}{% endif %}{% endfor %}
-<section class="band-head has-side">
-  <div class="wrap">
-    <div>
-      <p class="eyebrow"><span class="dot"></span>Jobs report in when they finish</p>
-      <h1>HI-Tech Apparel Scheduled Jobs</h1>
-      <div class="status-line">
-        <p class="status-sum {{ 'is-bad' if ns.bad else ('is-ok' if job_summary.total and job_summary.ok == job_summary.total) }}">
-          <span class="dot"></span>
-          {%- if not job_summary.total %}No scheduled jobs yet
-          {%- elif not ns.bad and job_summary.ok == job_summary.total %}All {{ job_summary.total }} jobs passing
-          {%- else %}{{ job_summary.ok }} of {{ job_summary.total }} jobs passing
-          {%- endif %}</p>
-        {% if ns.bad %}
-        <ul class="down-tags" aria-label="Needs a look">
-          {% for name in ns.bad %}
-          <li class="status status-bad"><span class="dot"></span>{{ name }}</li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-      </div>
-      <p class="band-note">This dashboard never contacts their machines. A job
-        that stops running goes Overdue on its own.</p>
-      {% if job_rows %}
-      <div class="fleet" role="img" aria-label="{{ job_summary.ok }} of {{ job_summary.total }} jobs passing">
-        {% for r in job_rows %}
-        <span class="{{ 'is-ok' if r.status == 'ok' else ('is-bad' if r.status in ('failed', 'overdue')) }}"
-              title="{{ r.job.name }}"></span>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </div>
-    <div class="figures">
-      <div class="stat">
-        <div class="stat-label">Passing</div>
-        <div class="stat-value ok-text">{{ job_summary.ok }}</div>
-      </div>
-      <div class="stat {{ 'stat-alert' if job_summary.failed }}">
-        <div class="stat-label">Failed</div>
-        <div class="stat-value {{ 'bad-text' if job_summary.failed }}">{{ job_summary.failed }}</div>
-      </div>
-      <div class="stat {{ 'stat-alert' if job_summary.overdue }}">
-        <div class="stat-label">Overdue</div>
-        <div class="stat-value {{ 'bad-text' if job_summary.overdue }}">{{ job_summary.overdue }}</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Reports in 24 h</div>
-        <div class="stat-value">{{ job_summary.runs_24h }}</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-{% else %}
-{# --------------------------------------------------------- links band #}
 {% set ns = namespace(down=[], last='', waiting=0) %}
 {% for r in rows if r.link.enabled %}
   {% if r.check is none %}{% set ns.waiting = ns.waiting + 1 %}
@@ -91,35 +17,25 @@
 {% endfor %}
 <section class="band-head has-side">
   <div class="wrap">
-    {# Status line left, the page's actions right, on one row across the band. #}
+    {# The page only shows; health checks run on their own timer. #}
     <div class="band-top">
-      <p class="eyebrow"><span class="dot"></span>Live &middot; refreshes every minute
-        {%- if ns.last %} &middot; last check {{ ns.last[11:16] }}{% endif %}</p>
-      <div class="actions">
-        {% if summary.startable %}
-        <form method="post" action="{{ url_for('start_all') }}">{% include "_keep_group.html" %}
-          <button class="btn btn-primary" type="submit">Start all down</button>
-        </form>
-        {% endif %}
-        <form method="post" action="{{ url_for('refresh_now') }}">{% include "_keep_group.html" %}
-          <button class="btn" type="submit">Check now</button>
-        </form>
-      </div>
+      <p class="eyebrow"><span class="dot"></span>{{ _('Live') }} &middot; {{ _('refreshes every minute') }}
+        {%- if ns.last %} &middot; {{ _('last check {time}', time=ns.last[11:16]) }}{% endif %}</p>
     </div>
     <div>
       {# A fixed company title; the live count sits on the line under it and
          each down app gets its own red tag, so names never crowd the title. #}
-      <h1>HI-Tech Apparel System Status</h1>
+      <h1>{{ _('HI-Tech Digital Hub') }}</h1>
       <div class="status-line">
         <p class="status-sum {{ 'is-bad' if ns.down else ('is-ok' if summary.total and summary.online == summary.total) }}">
           <span class="dot"></span>
-          {%- if not summary.total %}No links watched yet
-          {%- elif summary.online == summary.total %}All {{ summary.total }} apps online
-          {%- else %}{{ summary.online }} of {{ summary.total }} apps online
-            {%- if not ns.down %} &middot; waiting for the first check{% endif %}
+          {%- if not summary.total %}{{ _('No links watched yet') }}
+          {%- elif summary.online == summary.total %}{{ _('All {n} apps online', n=summary.total) }}
+          {%- else %}{{ _('{online} of {total} apps online', online=summary.online, total=summary.total) }}
+            {%- if not ns.down %} &middot; {{ _('waiting for the first check') }}{% endif %}
           {%- endif %}</p>
         {% if ns.down %}
-        <ul class="down-tags" aria-label="Down">
+        <ul class="down-tags" aria-label="{{ _('Down') }}">
           {% for name in ns.down %}
           <li class="status status-bad"><span class="dot"></span>{{ name }}</li>
           {% endfor %}
@@ -129,16 +45,16 @@
       {% if summary.total %}
       {# Health as a donut: one segment per state, a 2px gap between them,
          and the legend spells each state out so colour is never alone. #}
-      {% set parts = [('Online', summary.online, 'is-ok'),
-                      ('Down', summary.offline, 'is-bad'),
-                      ('Waiting', ns.waiting, 'is-wait')] %}
+      {% set parts = [(_('Online'), summary.online, 'is-ok'),
+                      (_('Down'), summary.offline, 'is-bad'),
+                      (_('Waiting'), ns.waiting, 'is-wait')] %}
       {% set seg = namespace(off=0, count=0) %}
       {% for p in parts if p[1] %}{% set seg.count = seg.count + 1 %}{% endfor %}
       {% set gap = 1.2 if seg.count > 1 else 0 %}
       <div class="health">
         <div class="donut">
           <svg viewBox="0 0 120 120" role="img"
-               aria-label="{{ summary.online }} of {{ summary.total }} apps online">
+               aria-label="{{ _('{online} of {total} apps online', online=summary.online, total=summary.total) }}">
             <circle class="donut-track" cx="60" cy="60" r="50" pathLength="100"/>
             {% for label, n, cls in parts if n %}
               {% set len = n * 100 / summary.total %}
@@ -146,13 +62,13 @@
                       stroke-dasharray="{{ '%.2f' | format(len - gap) }} {{ '%.2f' | format(100 - len + gap) }}"
                       stroke-dashoffset="{{ '%.2f' | format(-seg.off) }}"
                       transform="rotate(-90 60 60)">
-                <title>{{ n }} {{ label | lower }} &middot; {{ (n * 100 / summary.total) | round | int }}%</title></circle>
+                <title>{{ label }} {{ n }} &middot; {{ (n * 100 / summary.total) | round | int }}%</title></circle>
               {% set seg.off = seg.off + len %}
             {% endfor %}
           </svg>
           <div class="donut-centre">
             <span class="donut-num">{{ summary.online }}<small>/{{ summary.total }}</small></span>
-            <span class="donut-cap">online</span>
+            <span class="donut-cap">{{ _('online') }}</span>
           </div>
         </div>
         <ul class="health-key">
@@ -161,170 +77,62 @@
             <span class="k-num">{{ n }}</span>
             <span class="k-pct">{{ (n * 100 / summary.total) | round | int }}%</span></li>
           {% endfor %}
-          <li class="k-note">health checks every {{ check_interval }} min</li>
+          <li class="k-note">{{ _('health checks every {n} min', n=check_interval) }}</li>
         </ul>
       </div>
       {% endif %}
     </div>
     <div class="figures">
       <div class="stat">
-        <div class="stat-label">Online</div>
+        <div class="stat-label">{{ _('Online') }}</div>
         <div class="stat-value ok-text">{{ summary.online }}<small>/ {{ summary.total }}</small></div>
       </div>
       <div class="stat {{ 'stat-alert' if summary.offline }}">
-        <div class="stat-label">Down</div>
+        <div class="stat-label">{{ _('Down') }}</div>
         <div class="stat-value {{ 'bad-text' if summary.offline }}">{{ summary.offline }}</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Clicks today</div>
-        <div class="stat-value">{{ "{:,}".format(summary.clicks_today) }}</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Clicks total</div>
-        <div class="stat-value">{{ "{:,}".format(summary.clicks_total) }}</div>
       </div>
     </div>
   </div>
 </section>
-{% endif %}
 {% endblock %}
 
 {% block content %}
-{% if view == 'jobs' %}{% include "_jobs.html" %}{% else %}
 
-{# One tile per app. Down apps come first: they are why you looked.
-   `group` is the section it sits in - searched, and shown in results. #}
-{% macro tile(r, group) %}
-{%- set up = r.link.enabled and r.check and r.check.ok -%}
-{%- set down = r.link.enabled and r.check and not r.check.ok -%}
-<article class="app{{ ' is-up' if up }}{{ ' is-down' if down }}{{ ' is-paused' if not r.link.enabled }}"
-         data-detail="detail-{{ r.link.id }}" data-id="{{ r.link.id }}"
-         data-search="{{ [r.link.name, r.link.slug, group, r.link.description, r.link.owner] | select | join(' ') | lower }}">
-  <div class="app-top">
-    {% if not r.link.enabled %}
-      <span class="status status-off"><span class="dot"></span>Paused</span>
-    {% elif r.check is none %}
-      <span class="status status-off"><span class="dot"></span>Waiting&hellip;</span>
-    {% elif r.check.ok %}
-      <span class="status status-ok"><span class="dot"></span>Online
-        {%- if r.check.status_code %} &middot; {{ r.check.status_code }}{% endif %}</span>
-    {% else %}
-      <span class="status status-bad"><span class="dot"></span>Down
-        {%- if r.check.status_code %} &middot; {{ r.check.status_code }}
-        {%- elif r.check.error %} &middot; {{ r.check.error }}{% endif %}</span>
-    {% endif %}
-    <span class="app-top-end">
-      <span class="app-checked" title="last health check">
-        {%- if r.check %}{{ r.check.checked_at[5:16] }}{% else %}&mdash;{% endif %}</span>
-      <button type="button" class="fav-btn" data-fav="{{ r.link.id }}" data-name="{{ r.link.name }}"
-              aria-pressed="false" aria-label="Add {{ r.link.name }} to favorites" title="Add to favorites">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z"/></svg>
-      </button>
-    </span>
-  </div>
-
-  {# the name is the keyboard way in; a click anywhere else on the tile works too #}
-  <p class="app-grp">{{ group }}</p>
-  <h3 class="app-name"><button type="button" class="app-open">{{ r.link.name }}</button></h3>
-  {% if r.link.description %}<p class="app-desc" title="{{ r.link.description }}">{{ r.link.description }}</p>{% endif %}
-  {# when it is down, say whom to call right on the tile #}
-  {% if down and r.link.owner %}<p class="app-owner">Contact: {{ r.link.owner }}</p>{% endif %}
-  <div class="short-link">/go/{{ r.link.slug }}</div>
-  <div class="link-url">&rarr; {{ r.link.url }}</div>
-
-  <dl class="app-figs">
-    <div>
-      <dt>Response</dt>
-      <dd class="fig-ms">{% if up %}{{ r.check.response_ms }}<small>ms</small>{% else %}&mdash;{% endif %}</dd>
-    </div>
-    <div>
-      <dt>Today</dt>
-      <dd>{{ "{:,}".format(r.today_clicks) }}<small>/ {{ r.today_visitors }}</small></dd>
-    </div>
-    <div>
-      <dt>Total</dt>
-      <dd>{{ "{:,}".format(r.total_clicks) }}<small>/ {{ r.total_visitors }}</small></dd>
-    </div>
-  </dl>
-
-  <div class="app-chart">
-    <div class="app-label"><span>clicks, 14 days</span><span>today</span></div>
-    {# One bar a day; today is orange so "now" is findable. #}
-    <svg class="app-spark" viewBox="0 0 137 48" preserveAspectRatio="none"
-         role="img" aria-label="clicks per day, last 14 days">
-      {% for p in r.trend %}
-        {% set h = ((p.clicks / r.trend_max * 46) | round(1)) if p.clicks else 2 %}
-        <rect x="{{ loop.index0 * 10 }}" y="{{ 48 - h }}" width="7" height="{{ h }}"
-              class="{% if not p.clicks %}col-zero{% elif loop.last %}col-today{% endif %}">
-          <title>{{ p.day }} &middot; {{ p.clicks }} clicks</title></rect>
-      {% endfor %}
-    </svg>
-  </div>
-
-  {% if r.startable and r.link.enabled %}
-  <div class="app-actions">
-    {% if up %}
-      <button class="btn btn-small" type="button" disabled
-              title="Already online - nothing to start">Start</button>
-    {% else %}
-      <form method="post" action="{{ url_for('start_link', link_id=r.link.id) }}">{% include "_keep_group.html" %}
-        <button class="btn btn-small" type="submit">Start</button>
-      </form>
-    {% endif %}
-    {# Restart = stop the old copy by its configured port, then start fresh.
-       Offered online or not: replacing a running old version is the point. #}
-    <form method="post"
-          action="{{ url_for('restart_link', link_id=r.link.id) }}"
-          onsubmit="return confirm('Restart “{{ r.link.name }}”? Anyone using it right now will be cut off for a few seconds.');">{% include "_keep_group.html" %}
-      <button class="btn btn-small" type="submit"
-              title="Stop the running copy and start a fresh one">Restart</button>
-    </form>
-  </div>
-  {% endif %}
-</article>
-{% endmacro %}
+{# The app card: templates/_card.html (Your Systems uses it too). #}
+{% from "_card.html" import tile with context %}
 
 {% if rows %}
-{# Search and favorites: the page script filters the results grid below
-   and hides the group boxes while either is in use. #}
-<div class="finder" id="finder">
-  <label class="search">
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-    <span class="sr-only">Search apps</span>
-    <input type="search" id="app-search" autocomplete="off" spellcheck="false"
-           placeholder="Search apps by name, what they do, group or owner" aria-controls="app-results">
-    <kbd aria-hidden="true">/</kbd>
-  </label>
-</div>
+{# Search, the filters and favorites: the page script filters the results
+   grid below and hides the group boxes while any of them is in use. #}
+{% set finder_filters = ['type', 'g', 'stage', 'dept'] %}
+{% include "_finder.html" %}
 
 <div class="group-view">
 {# The page lands on one box per group, in [dashboard] group_order.
    Clicking one opens its app tiles below (?group=...); clicking it again
    closes them. A group with a down app is lit red even while closed. #}
 <div class="table-head">
-  <h2>Groups</h2>
-  <span class="count-note">{{ 'click again to close' if open_group else 'click a group to see its apps' }}</span>
+  <h2>{{ _('Groups') }}</h2>
+  <span class="count-note">{{ _('click again to close') if open_group else _('click a group to see its apps') }}</span>
 </div>
-<nav class="groups" aria-label="App groups">
-  {% for g in groups %}
-  {% set is_open = open_group and open_group.name == g.name %}
-  <a class="group-box{{ ' is-down' if g.down }}{{ ' is-up' if not g.down and g.active and g.online == g.active }}{{ ' is-open' if is_open }}"
-     href="{{ url_for('dashboard') if is_open else url_for('dashboard', group=g.name) }}"
+<nav class="groups" aria-label="{{ _('App groups') }}">
+  {% for grp in groups %}
+  {% set is_open = open_group and open_group.name == grp.name %}
+  <a class="group-box{{ ' is-down' if grp.down }}{{ ' is-up' if not grp.down and grp.active and grp.online == grp.active }}{{ ' is-open' if is_open }}"
+     href="{{ url_for('dashboard') if is_open else url_for('dashboard', group=grp.name) }}"
      {%- if is_open %} aria-current="true"{% endif %}>
     <span class="group-top">
-      <span class="group-name">{{ g.name }}</span>
+      <span class="group-name">{{ group_label(grp.name) }}</span>
       <span class="group-chev" aria-hidden="true">{{ '&minus;' | safe if is_open else '+' }}</span>
     </span>
     <span class="group-figs">
-      <span class="group-num">{{ g.online }}<small>/ {{ g.active }} online</small></span>
-      {% if g.down %}<span class="status status-bad"><span class="dot"></span>{{ g.down }} down</span>{% endif %}
+      <span class="group-num">{{ grp.online }}<small>/ {{ _('{n} online', n=grp.active) }}</small></span>
+      {% if grp.down %}<span class="status status-bad"><span class="dot"></span>{{ _('{n} down', n=grp.down) }}</span>{% endif %}
     </span>
     <span class="fleet group-fleet" aria-hidden="true">
-      {%- for r in g.rows %}<span class="{{ 'is-ok' if r.link.enabled and r.check and r.check.ok else ('is-bad' if r.link.enabled and r.check) }}" title="{{ r.link.name }}"></span>{% endfor -%}
+      {%- for r in grp.rows %}<span class="{{ 'is-ok' if r.link.enabled and r.check and r.check.ok else ('is-bad' if r.link.enabled and r.check) }}" title="{{ r.link.name }}"></span>{% endfor -%}
     </span>
-    <span class="group-count">{{ g.rows | length }} {{ 'app' if g.rows | length == 1 else 'apps' }}</span>
+    <span class="group-count">{{ _('{n} app', n=1) if grp.rows | length == 1 else _('{n} apps', n=grp.rows | length) }}</span>
   </a>
   {% endfor %}
 </nav>
@@ -332,8 +140,8 @@
 {% if open_group %}
 <section class="app-group" aria-labelledby="open-group">
   <div class="table-head">
-    <h2 id="open-group">{{ open_group.name }}</h2>
-    <span class="count-note">down first &middot; clicks counted at /go/</span>
+    <h2 id="open-group">{{ group_label(open_group.name) }}</h2>
+    <span class="count-note">{{ _('down first') }} &middot; {{ _('clicks counted at /go/') }}</span>
   </div>
   <div class="apps">
     {% for r in open_group.rows %}{{ tile(r, open_group.name) }}{% endfor %}
@@ -342,151 +150,22 @@
 {% endif %}
 </div>
 
-{# Every app once, in group order: what search and Favorites pick from. #}
+{# Every app once, in group order: what search, the filters and Favorites pick from. #}
 <section class="app-results" id="app-results" aria-live="polite" aria-labelledby="results-title">
   <div class="table-head">
-    <h2 id="results-title">Results</h2>
+    <h2 id="results-title">{{ _('Results') }}</h2>
     <span class="count-note" id="results-note"></span>
   </div>
   <div class="apps">
-    {% for g in groups %}{% for r in g.rows %}{{ tile(r, g.name) }}{% endfor %}{% endfor %}
+    {% for grp in groups %}{% for r in grp.rows %}{{ tile(r, grp.name) }}{% endfor %}{% endfor %}
   </div>
   <div class="empty" id="results-empty" hidden><p></p></div>
 </section>
-{# every pop-up, so a shared /#detail-3 link opens from any group #}
-{% for r in rows %}{% include "_link_detail.html" %}{% endfor %}
 {% else %}
 <div class="empty">
-  <p>No links yet. Add your first internal link on the
-     <a href="{{ url_for('manage') }}">Manage links</a> page.</p>
+  <p>{{ _('No links yet. Ask your IT team to add them.') }}</p>
 </div>
 {% endif %}
 
-{% endif %}
-<script>
-(function () {
-  // A tile opens its detail pop-up - unless the click was on one of its
-  // own controls (Start, Restart).
-  document.addEventListener('click', function (e) {
-    var tile = e.target.closest('[data-detail]');
-    if (tile && !e.target.closest('button:not(.app-open), a, form')) {
-      var dlg = document.getElementById(tile.dataset.detail);
-      if (dlg && !dlg.open) dlg.showModal();
-    }
-    // a click on the dim area around the pop-up lands on the dialog itself
-    if (e.target.matches && e.target.matches('dialog.detail')) e.target.close();
-  });
-
-  // ---- search and favorites (links view only) -------------------------
-  var search = document.getElementById('app-search');
-  var results = document.getElementById('app-results');
-  var favBtn = document.getElementById('fav-toggle');
-  var params = new URLSearchParams(location.search);
-  var favMode = params.get('fav') === '1';
-
-  function paintStars() {
-    var favs = LW.read();
-    document.querySelectorAll('.fav-btn').forEach(function (b) {
-      var on = favs.indexOf(b.dataset.fav) >= 0;
-      b.setAttribute('aria-pressed', on);
-      b.setAttribute('aria-label', (on ? 'Remove ' : 'Add ') + b.dataset.name +
-                     (on ? ' from favorites' : ' to favorites'));
-      b.title = on ? 'Remove from favorites' : 'Add to favorites';
-    });
-    LW.paintCount();
-  }
-
-  function apply() {
-    var q = search.value.trim();
-    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    var favs = LW.read();
-    var shown = 0;
-    document.documentElement.classList.toggle('is-filtering', favMode || words.length > 0);
-    results.querySelectorAll('.app').forEach(function (t) {
-      var ok = (!favMode || favs.indexOf(t.dataset.id) >= 0) &&
-               words.every(function (w) { return t.dataset.search.indexOf(w) >= 0; });
-      t.hidden = !ok;
-      if (ok) shown++;
-    });
-    document.getElementById('results-title').textContent =
-      favMode ? (words.length ? 'Favorites matching \u201c' + q + '\u201d' : 'Your favorites')
-              : 'Results for \u201c' + q + '\u201d';
-    document.getElementById('results-note').textContent =
-      shown + (shown === 1 ? ' app' : ' apps') + (favMode ? ' \u00b7 click \u2605 Favorites again to see all' : '');
-    var empty = document.getElementById('results-empty');
-    empty.hidden = shown > 0;
-    empty.firstElementChild.textContent = favMode && !favs.length
-      ? 'No favorites yet. Tap the \u2606 on any app to keep it here.'
-      : 'No apps match \u201c' + q + '\u201d.';
-    favBtn.classList.toggle('active', favMode);
-    favBtn.setAttribute('aria-pressed', favMode);
-
-    // keep it in the URL, so the minute reload comes back to the same view
-    if (q) params.set('q', q); else params.delete('q');
-    if (favMode) params.set('fav', '1'); else params.delete('fav');
-    var qs = params.toString();
-    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
-  }
-
-  if (search && results) {
-    // forget stars on links that have since been deleted
-    var known = {};
-    results.querySelectorAll('.app').forEach(function (t) { known[t.dataset.id] = true; });
-    LW.write(LW.read().filter(function (id) { return known[id]; }));
-
-    search.value = params.get('q') || '';
-    paintStars();
-    apply();
-    search.addEventListener('input', apply);
-    search.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { search.value = ''; apply(); }
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]')) {
-        e.preventDefault(); search.focus();
-      }
-    });
-    favBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      favMode = !favMode;
-      apply();
-      if (favMode) document.getElementById('finder').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    document.addEventListener('click', function (e) {
-      var star = e.target.closest('.fav-btn');
-      if (!star) return;
-      var favs = LW.read(), i = favs.indexOf(star.dataset.fav);
-      if (i >= 0) favs.splice(i, 1); else favs.push(star.dataset.fav);
-      LW.write(favs);
-      paintStars();
-      apply();
-    });
-  }
-
-  // Reload every minute for fresh status, but never under an open pop-up
-  // or while someone is typing a search: reload as soon as they are done.
-  var due = false;
-  function reloadIfFree() {
-    if (document.querySelector('dialog[open]') ||
-        (search && document.activeElement === search)) { due = true; return; }
-    location.reload();
-  }
-  if (search) search.addEventListener('blur', function () { if (due) reloadIfFree(); });
-  setInterval(reloadIfFree, 60000);
-  document.querySelectorAll('dialog.detail').forEach(function (d) {
-    d.addEventListener('close', function () {
-      if (location.hash === '#' + d.id) history.replaceState(null, '', location.pathname + location.search);
-      if (due) reloadIfFree();
-    });
-  });
-
-  // /#detail-3 opens that link's pop-up straight away, so one can be shared
-  function openFromHash() {
-    var target = location.hash && document.getElementById(location.hash.slice(1));
-    if (target && target.matches('dialog.detail') && !target.open) target.showModal();
-  }
-  openFromHash();
-  window.addEventListener('hashchange', openFromHash);
-})();
-</script>
+{% include "_page_script.html" %}
 {% endblock %}

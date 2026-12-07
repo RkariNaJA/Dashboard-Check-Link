@@ -1,0 +1,18 @@
+{# The page script's words, in the visitor's language. {q}, {n} and {name}
+   are filled in by the script. #}
+<script>var T = {{ {
+  'results': _('Results'),
+  'resultsFor': _('Results for “{q}”'),
+  'yourFavs': _('Your favorites'),
+  'favsMatching': _('Favorites matching “{q}”'),
+  'oneApp': _('{n} app'), 'manyApps': _('{n} apps'),
+  'favAgain': _('click ★ Favorites again to see all'),
+  'noFavs': _('No favorites yet. Tap the ☆ on any app to keep it here.'),
+  'noMatch': _('No apps match “{q}”.'),
+  'noFilterMatch': _('No apps match these filters.'),
+  'filteredBy': _('Filtered by:'),
+  'favorites': _('Favorites'),
+  'addFav': _('Add {name} to favorites'), 'removeFav': _('Remove {name} from favorites'),
+  'addFavShort': _('Add to favorites'), 'removeFavShort': _('Remove from favorites')
+} | tojson }};</script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>

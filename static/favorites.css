@@ -1,34 +1,125 @@
-/* Link Watch (HI-Tech Apparel) - the search bar, the star on each app
-   tile, the Favorites button in the brand bar, and each link's
-   description and owner. Tokens in tokens.css. */
+/* Link Watch (HI-Tech Apparel) - the top bar's Menu, the search bar and
+   the star on each app card. Tokens in tokens.css. */
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden;
            clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* the Favorites button: a white outline pill on the brand bar */
-.nav .nav-fav {
-  align-self: center;
-  gap: 6px;
+/* ---- Menu: Requests related to you, Your Systems and Favorites ------- */
+/* A white outline pill on the brand bar, opening a white panel. */
+.nav-menu { position: relative; align-self: center; }
+.nav-menu summary {
+  display: flex; align-items: center; gap: 6px;
   height: 36px;
   padding: 0 var(--s3);
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: var(--r-pill);
   color: var(--brand-ink);
+  font-size: 15px; font-weight: 500;
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease);
 }
-.nav .nav-fav::after { display: none; }
-.nav-fav svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.nav .nav-fav:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--brand-ink); }
-.nav .nav-fav.active { background: var(--brand-ink); color: var(--accent); border-color: var(--brand-ink); }
-.nav-fav.active svg { fill: currentColor; }
-.fav-count {
+.nav-menu summary::-webkit-details-marker { display: none; }
+.nav-menu summary:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--brand-ink);
+                          transition-duration: var(--m-in); }
+.nav-menu summary:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+/* open, or on one of its pages: filled white */
+.nav-menu[open] summary, .nav-menu summary.active {
+  background: var(--brand-ink); color: var(--accent); border-color: var(--brand-ink); }
+.nav-menu svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+                stroke-linecap: round; stroke-linejoin: round; }
+.nav-menu .chev { transition: transform var(--m-out) var(--m-ease); }
+.nav-menu[open] .chev { transform: rotate(180deg); }
+
+/* inside the menu: the count of requests waiting on you, and of starred apps */
+.menu-badge {
   font: 600 12px var(--mono);
   min-width: 20px;
   padding: 1px 6px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--bad);
+  color: var(--brand-ink);
   text-align: center;
 }
-.nav-fav.active .fav-count { background: var(--accent); color: var(--accent-ink); }
+.menu-badge-quiet { background: var(--sunk); color: var(--ink-2); }
+
+.nav-menu-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 250px;
+  max-width: min(320px, calc(100vw - 2 * var(--gut)));
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.nav .nav-menu-list a {
+  gap: var(--s3);
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: normal;
+}
+.nav .nav-menu-list a::after { display: none; }
+.nav-menu-list a > svg { color: var(--accent-mark); }
+.menu-text { flex: 1; min-width: 0; }
+.nav .nav-menu-list a:hover,
+.nav .nav-menu-list a:focus-visible { background: var(--sunk); color: var(--ink); outline: none; }
+.nav .nav-menu-list a.active { background: color-mix(in srgb, var(--accent) 9%, transparent);
+                               color: var(--accent-mark); font-weight: 600; }
+#fav-toggle.active svg { fill: currentColor; }
+
+/* ---- who is signed in: initials in a circle, then the name ------------ */
+/* A mockup name for now (config.ini [user]); later from the main web. */
+.nav-user {
+  align-self: center;
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--brand-ink);
+  font-size: 15px; font-weight: 500;
+  white-space: nowrap;
+}
+.nav-user-badge {
+  display: grid; place-items: center; flex: none;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  font: 600 12px var(--mono);
+  letter-spacing: 0.02em;
+}
+/* a phone: the circle only (the name stays for screen readers and in the
+   hover title) */
+@media (max-width: 600px) {
+  .nav-user-name { display: none; }
+}
+
+/* phones: the menu row gets tighter as the screen narrows (Vietnamese
+   has the longest words: "Bang dieu khien", "Cach xay dung") */
+@media (max-width: 420px) {
+  .nav { gap: var(--s3); }
+  .nav a, .nav-menu summary { font-size: 13px; }
+  .nav-menu summary { padding: 0 10px; }
+  .nav-menu .chev { display: none; }
+}
+@media (max-width: 380px) {
+  .nav { gap: var(--s2); }
+  .nav a, .nav-menu summary { font-size: 12.5px; }
+}
+/* the smallest phones: a smaller brand, so the language picker clears it */
+@media (max-width: 359px) {
+  .brand-name { font-size: 15px; }
+  .brand { gap: var(--s2); }
+  .lang-form > svg { display: none; }
+  .nav a, .nav-menu summary { font-size: 12px; }
+  .nav-menu summary > svg:first-child { display: none; }
+}
 
 /* the search bar, above the group boxes */
 .finder { margin-bottom: var(--s6); scroll-margin-top: var(--s4); }
@@ -77,17 +168,18 @@
 /* searching or showing favorites swaps the group boxes for the results */
 .app-results { display: none; }
 .is-filtering .app-results { display: block; }
+.app-results.is-static { display: block; }   /* Your Systems: always its list */
 .is-filtering .group-view { display: none; }
 .app[hidden] { display: none; }
 
-/* the star on each tile */
-.app-top-end { display: flex; align-items: center; gap: var(--s2); flex: none; }
+/* the star on each card */
 .fav-btn {
+  flex: none;
   display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px;
-  margin: -6px -8px -6px 0;
+  width: 30px; height: 30px;
+  margin: -5px -7px -5px 0;
   padding: 0;
-  color: var(--wait);
+  color: var(--muted);
   background: transparent;
   border: 0;
   border-radius: var(--r-pill);
@@ -102,39 +194,6 @@
 .fav-btn[aria-pressed="true"] { color: var(--brand-orange); }
 .fav-btn[aria-pressed="true"] svg { fill: currentColor; }
 
-/* in results the tiles come from every group, so each says which */
-.app-grp { display: none; font: 13px var(--mono); color: var(--muted); margin-bottom: 2px; }
-.app-results .app-grp { display: block; }
-
 @media (max-width: 720px) {
-  .nav .nav-fav { padding: 0 var(--s2); }
   .search { max-width: none; }
 }
-
-/* ---- each link's description and owner ------------------------------ */
-/* Two lines at most on the tile, so the tiles stay even; the pop-up
-   shows the whole sentence. */
-.app-desc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--ink-2);
-  margin: 0 0 var(--s2);
-}
-.app-owner {
-  display: inline-flex;
-  align-self: flex-start;
-  font: 500 13px var(--sans);
-  color: var(--bad);
-  margin: 0 0 var(--s2);
-}
-.detail-desc { margin-top: var(--s2); font-size: 15px; color: var(--ink-2); max-width: 60ch; }
-.detail-owner { font-weight: 500; }
-.link-desc { font-size: 13px; font-weight: 400; color: var(--ink-2); margin-top: 2px;
-             letter-spacing: 0; max-width: 28ch; }
-.link-owner { font: 12px var(--mono); font-weight: 400; color: var(--muted); margin-top: 2px;
-              letter-spacing: 0; }

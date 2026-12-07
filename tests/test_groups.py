@@ -24,6 +24,31 @@ def names(result):
             for g in result]
 
 
+# --------------------------------------------------------------- load_order
+
+def order_from(text):
+    import configparser
+    config = configparser.ConfigParser(interpolation=None)
+    config.read_string(text)
+    return groups.load_order(config)
+
+
+def test_group_order_on_one_line_is_comma_separated():
+    assert order_from("[dashboard]\ngroup_order = Mer Team,  ETC ,\n") == [
+        "Mer Team", "ETC"]
+
+
+def test_group_order_one_per_line_keeps_commas_inside_a_name():
+    text = ("[dashboard]\ngroup_order = Core systems\n"
+            "    Planning, orders and shipment\n    Quality\n")
+    assert order_from(text) == ["Core systems",
+                                "Planning, orders and shipment", "Quality"]
+
+
+def test_the_shipped_config_lists_every_hub_area_in_order():
+    assert app_module.GROUP_ORDER == list(app_module.AREA_GROUPS)
+
+
 # --------------------------------------------------------------- group_rows
 
 def test_groups_follow_the_configured_order():
@@ -97,54 +122,29 @@ def test_init_db_adds_the_group_column_to_an_old_database(tmp_path,
 
 @pytest.fixture
 def client(temp_db, monkeypatch):
-    monkeypatch.setattr(app_module, "check_one_link", lambda *a: True)
     monkeypatch.setattr(app_module, "GROUP_ORDER", ["Mer Team", "ETC"])
     app_module.app.config["TESTING"] = True
     return app_module.app.test_client()
 
 
-def stored_group(temp_db, slug):
+def two_groups(temp_db):
     with temp_db.get_conn() as conn:
-        return conn.execute("SELECT group_name FROM links WHERE slug = ?",
-                            (slug,)).fetchone()[0]
-
-
-def test_adding_a_link_saves_its_group(client, temp_db):
-    client.post("/links/add", data={"name": "Forming Box",
-                                    "url": "http://x/", "group": " Mer Team "})
-
-    assert stored_group(temp_db, "forming-box") == "Mer Team"
-
-
-def test_editing_a_link_changes_its_group(client, temp_db):
-    client.post("/links/add", data={"name": "BOM", "url": "http://x/"})
-    with temp_db.get_conn() as conn:
-        link_id = conn.execute("SELECT id FROM links").fetchone()[0]
-
-    client.post(f"/links/{link_id}/edit",
-                data={"name": "BOM", "url": "http://x/", "slug": "bom",
-                      "group": "ETC"})
-
-    assert stored_group(temp_db, "bom") == "ETC"
-
-
-def two_groups(client):
-    client.post("/links/add", data={"name": "BOM Query", "url": "http://x/",
-                                    "group": "ETC"})
-    client.post("/links/add", data={"name": "Forming Box",
-                                    "url": "http://x/", "group": "Mer Team"})
+        conn.executemany(
+            "INSERT INTO links (name, slug, url, group_name) VALUES (?, ?, ?, ?)",
+            [("BOM Query", "bom-query", "http://x/", "ETC"),
+             ("Forming Box", "forming-box", "http://x/", "Mer Team")])
 
 
 def tile_names(page):
-    """Names on the group view's app tiles - not the hidden detail pop-ups,
-    nor the search/favorites results grid (every app, shown only while
-    searching; see test_search_favorites.py)."""
+    """Names on the group view's app tiles - not the search/favorites
+    results grid (every app, shown only while searching; see
+    test_search_favorites.py)."""
     group_view = page.split('id="app-results"', 1)[0]
-    return re.findall(r'class="app-open">([^<]+)<', group_view)
+    return re.findall(r'class="app-name">([^<]+)<', group_view)
 
 
-def test_the_landing_page_shows_only_the_group_boxes_in_order(client):
-    two_groups(client)
+def test_the_landing_page_shows_only_the_group_boxes_in_order(client, temp_db):
+    two_groups(temp_db)
 
     page = client.get("/").get_data(as_text=True)
 
@@ -152,32 +152,21 @@ def test_the_landing_page_shows_only_the_group_boxes_in_order(client):
     assert tile_names(page) == []
 
 
-def test_opening_a_group_shows_only_that_groups_apps(client):
-    two_groups(client)
+def test_opening_a_group_shows_only_that_groups_apps(client, temp_db):
+    two_groups(temp_db)
 
     page = client.get("/?group=mer team").get_data(as_text=True)
 
     assert tile_names(page) == ["Forming Box"]
 
 
-def test_an_unknown_group_shows_the_landing_page(client):
-    two_groups(client)
+def test_an_unknown_group_shows_the_landing_page(client, temp_db):
+    two_groups(temp_db)
 
     response = client.get("/?group=Nope")
 
     assert response.status_code == 200
     assert tile_names(response.get_data(as_text=True)) == []
-
-
-def test_start_goes_back_to_the_group_it_was_pressed_in(client, temp_db):
-    two_groups(client)
-    with temp_db.get_conn() as conn:
-        link_id = conn.execute("SELECT id FROM links").fetchone()[0]
-
-    response = client.post(f"/links/{link_id}/start",
-                           data={"group": "Mer Team"})
-
-    assert response.headers["Location"].endswith("/?group=Mer+Team")
 
 
 def test_a_group_box_counts_its_online_apps():
@@ -194,20 +183,3 @@ def test_find_matches_a_group_ignoring_case():
     assert groups.find(result, " mer TEAM")["name"] == "Mer Team"
     assert groups.find(result, "Nope") is None
     assert groups.find(result, None) is None
-
-
-def test_the_add_form_suggests_groups_already_in_use(client):
-    client.post("/links/add", data={"name": "BOM Query", "url": "http://x/",
-                                    "group": "ETC"})
-
-    page = client.get("/manage").get_data(as_text=True)
-
-    assert '<option value="ETC">' in page
-
-
-def test_a_group_typed_in_other_case_is_saved_as_the_known_name(client,
-                                                                temp_db):
-    client.post("/links/add", data={"name": "Forming Box",
-                                    "url": "http://x/", "group": "mer  TEAM"})
-
-    assert stored_group(temp_db, "forming-box") == "Mer Team"

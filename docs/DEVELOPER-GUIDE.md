@@ -1,12 +1,18 @@
 # Link Watch — Setup & Developer Guide
 
-> The full guide: how to run it, add links, change the port, deploy to the server, every setting
-> in `config.ini`, how the counting works inside, and troubleshooting. For a short overview of
-> what the project is, see the **[README](../README.md)**.
+> The full guide: how to run it, add and edit systems, the Menu and its
+> pages, change the port, deploy to the server, every setting in
+> `config.ini`, how it works inside, and troubleshooting. For a short
+> overview of what the project is, see the **[README](../README.md)**.
 
-A small web dashboard for the IT team that tracks **how many times each
-internal link is used**, **how many people used it**, and whether each link
-is **online or down** (with response time).
+A small, view-only web dashboard for the IT team. It lists **Hi-Tech
+Apparel's systems** the way the Hi-Tech Digital Hub does, shows whether each
+one with a link is **online or down**, and hands out **short links** that
+count every visit. A **Menu** at the top right holds **Requests related to
+you** (Task Tracker requests, mock data for now), **Your Systems**,
+**Favorites** and **How to build**, which explains how a new system gets
+made. It
+reads in Thai, English, Vietnamese or Chinese.
 
 Built with Python (Flask) + SQLite. Everything runs and stays on your own
 server — no internet needed, nothing leaves your network.
@@ -24,14 +30,14 @@ You share:                 http://SERVERNAME:8090/go/hr-form
 User instantly lands on:   http://SERVERNAME:5000/   (your real app)
 ```
 
-1. You add a link in the dashboard → it creates a short link like
+1. IT adds a link (one row in `data.db`) → it gets a short link like
    `http://SERVERNAME:8090/go/hr-form`
 2. You share the **short link** with users (email, Teams, intranet page)
 3. Every click is counted (clicks + unique people by IP address), then the
    user is instantly forwarded to the real destination
 4. Separately, the dashboard **pings every destination on a timer** (every
-   `check_interval_minutes`, 30 by default) to show Online / Down status and
-   response time
+   `check_interval_minutes`, 30 by default) to show Online / Down status
+   (the response time is recorded too). Systems with no link yet are skipped
 
 > ⚠️ **The dashboard must be running for clicks to be counted.** If it is
 > stopped, the short links stop working too. On our server it runs as a
@@ -61,64 +67,164 @@ The first run creates `data.db` (the database) and, if `sample_mode = true`,
 > their table is *empty*, so they never re-seed — but equally, nothing ever
 > removes what an earlier run already inserted. Setting
 > `sample_mode = false` stops new seeding and nothing else. To actually get
-> rid of demo data, delete the demo links on **Manage links** (deleting a
-> link cascades to its clicks and check history), or delete `data.db` and
-> start over.
+> rid of demo data, delete the demo links (see **"Add, change, pause or delete a link"** below;
+> deleting a link cascades to its clicks and check history), or delete
+> `data.db` and start over.
 
 ---
 
 ## How to add and check a link
 
-### Add a link
-1. Open **Manage links** (top right)
-2. Fill in **Name** (e.g. `HR Request Form`) and **Destination URL**
-   (your real app, e.g. `http://SERVERNAME:5000/`)
-3. *(Optional)* choose a **Short name** — otherwise it is made from the name
-4. *(Optional)* pick a **Group**: the dashboard box it is shown under. Empty
-   means **Other**.
-5. *(Optional)* write a **Description**, one sentence on what the app is for
-   (up to 200 characters), and an **Owner**, whom to call when it is down
-   (up to 80 characters, e.g. `IT · ext. 123`). The description shows on the
-   app's tile. The owner shows in its pop-up, and on the tile while the app
-   is down. Both are searchable, and you can add or change them later with
-   **Edit**.
-6. Click **Add link**, then press **Copy** next to the new short link and
-   share it with your users
+The dashboard is **view-only**: there is no page for adding, editing or
+deleting links, and no button that changes anything. Each system is one row
+in the `links` table of `data.db`, and IT changes them there. The dashboard
+picks up a change at the next page load; no restart is needed.
+
+### Where the current systems came from
+
+On **2026-12-07** the `links` table was emptied and filled with the **60
+systems of the Hi-Tech Digital Hub**: 26 with a link (health-checked, with a
+short link) and 34 whose link is not listed yet. The five links there before
+(Barcode Label Check, Forming Box, Label Converter Excel, BOM Query Web and
+PPS, ACS, WISDOM) were removed, with their clicks and check history.
+
+That was done by a one-off script, `import_hub_systems.py`. It is **not in
+this repository**, because it holds the systems' internal addresses; keep a
+copy with the server's files. To load the same systems on another copy of
+the dashboard, back up `data.db`, then run it with the dashboard folder:
+
+```powershell
+py import_hub_systems.py "D:\All Project for PCK\DashBoard Check link"
+```
+
+It deletes every row in `links` (their clicks and checks go with them) and
+inserts the 60. It does not reset the id counter, so favourites saved in
+browsers against old ids never land on a new system.
+
+### The columns of a link
+
+The first group is what every link has; the second group is the Digital
+Hub's card, added on 2026-12-07.
+
+| Column | What to put in it |
+|---|---|
+| `name` | What people see, e.g. `Task Tracker` |
+| `slug` | The short-link name: lower-case letters, digits and `-` only, and unique. `task-tracker` gives `http://SERVERNAME:8090/go/task-tracker`. Changing it later breaks links people already saved |
+| `url` | The real app, starting with `http://` or `https://`. **Empty (`''`) means no link yet**: the card says *Link not listed yet*, there is no short link (`/go/` answers 404), and it is never health-checked. Set `enabled = 0` for those too |
+| `group_name` | The **Area**: one of the ten Hub areas, spelled exactly as in `group_order` in `config.ini` (`Core systems`, `Requests and support`, `Quality`, `Production floor`, `Planning, orders and shipment`, `Materials and warehouse`, `Machines and equipment`, `People and skills`, `Workplace and general affairs`, `Engineering and improvement`). These are translated on screen. Any other name is shown as typed; empty means **Other** |
+| `link_type` | `system` (the default, shown as *System (transaction)*), `dashboard` or `report`. Anything else shows as a system |
+| `description` | One sentence on what it does. Shown on the card and searchable |
+| `owner` | Optional. Whom to call, e.g. `IT · ext. 123`. Searchable only: the card no longer shows it |
+| `enabled` | `1` = health-checked and clicks counted (the default); `0` = paused (see below) |
+| `departments` | Who uses it: department codes, comma-separated, e.g. `qc,prod`. `*` means **All departments**. Codes: `prod` Production, `qc` Quality (QC / QA), `mer` Merchandise, `pur` Purchase, `pom` POM, `plan` Planning, `smp` Sample Room, `wh` Warehouse, `mnt` Maintenance, `ie` GE / IE / Lean, `hr` HR, `ga` General Affairs, `b2b` B2B, `it` Digital / IT |
+| `stage` | `S0` Registered, `S1` POC, `S2` Verified locally, `S3` Handed over, `S4` Central build, `S5` Production (see the **How to build** page), or `LL` (in use at a site, not handed over) or `PL` (planned, not registered) |
+| `scope` | Where it is used: `all` (All sites), `91` (HIT 91), `ovs` (Overseas plants) or `vn` (HIT VN) |
+| `similar_to` | Optional, e.g. `QA Final Line Report (HIT VN)`. Shown as *Similar tool: …* |
+| `host_system` | `Hitech Platform` when the system is a page of the platform: its link then says *Open in Hitech Platform* |
+| `proposed` | `1` adds a *Proposed for other plants* tag |
+| `description_pending` | `1` adds *Description to be added by the owner.* after the description |
+
+The department names, stage names S0 to S5, system names and descriptions
+are master data and stay in English in every language, as on the Hub.
+
+### Add, change, pause or delete a link
+
+The easiest tool is **[DB Browser for SQLite](https://sqlitebrowser.org/)**
+(free, nothing to configure): open `data.db`, go to **Browse Data**, pick
+the `links` table, edit, then **Write Changes**. Or run SQL from the
+dashboard's folder, with the Python that runs the dashboard:
+
+```powershell
+cd "<the dashboard folder>"
+py -c "import db; c = db.get_conn(); c.execute('INSERT INTO links (name, slug, url, group_name, link_type, description, departments, stage, scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', ('HR Request Form', 'hr-form', 'http://SERVERNAME:5000/', 'People and skills', 'system', 'Request leave, overtime and staff documents.', 'hr', 'S5', 'all')); c.commit()"
+```
+
+The same pattern does the rest; only the SQL changes:
+
+| To | SQL |
+|---|---|
+| Change a link | `UPDATE links SET url = 'http://SERVERNAME:5001/', stage = 'S5' WHERE slug = 'hr-form'` |
+| **Pause** it: stop counting and checking, but keep forwarding so bookmarks still work | `UPDATE links SET enabled = 0 WHERE slug = 'hr-form'` (`1` resumes it) |
+| Give a "not listed yet" system its link | `UPDATE links SET url = 'http://SERVERNAME:5002/', enabled = 1 WHERE slug = 'kaizen-app'` |
+| **Delete** it, with all its click and check history | `DELETE FROM links WHERE slug = 'hr-form'` |
+
+> Going through `db.get_conn()` matters for **Delete**: it switches on
+> SQLite's foreign keys, which is what removes the link's clicks and checks
+> with it. DB Browser has them on by default. A plain `sqlite3` connection
+> does not, and would leave orphaned history behind.
+
+A new link counts as **waiting** until the next health check, which runs
+every `check_interval_minutes` (30 by default). Then share its short link
+with your users.
 
 ### Check a link
-Open the **Dashboard** page. The top says **HI-Tech Apparel System Status**,
+
+Open the **Dashboard** page. The top says **HI-Tech Digital Hub**,
 then how many apps are online, with a red tag naming each app that is down.
-Below the search bar is one box per group. Click a group to see a tile for
-each of its apps:
+Beside that are the **health donut** and the **Online** and **Down** figures.
+Only systems with a link are counted.
 
-| On the tile | Meaning |
+Below the search bar is **one box per area**. A box with a down app is lit
+red even while it is closed. Click a box to open its cards underneath; the
+page stays where it was instead of jumping to the top. Click it again to
+close it. Down apps come first inside an area.
+
+Each card is laid out as on the Digital Hub:
+
+| On the card | Meaning |
 |---|---|
-| **Status** | 🟢 Online / 🔴 Down (checked every `check_interval_minutes`) |
-| **☆ star** | Add it to your favorites (see below) |
-| **Description** | What the app is for, if one was entered |
-| **Contact** | The app's owner, shown only while it is down |
-| **Response** | How fast the link answered (milliseconds) |
-| **Today** | Clicks today / how many different people today |
-| **Total** | All-time clicks / all-time different people |
-| **14-day chart** | Clicks per day; today's bar is orange (hover a bar for the number) |
-| **Time, top right** | When the last health check ran |
+| **Name and ☆** | The system, and a star to add it to your favourites (see below) |
+| **Red header: ● Down** | Only when the system is down: the header turns red and says *Down* with the HTTP code or the error (e.g. *Down · 503*, *Down · ConnectTimeout*) |
+| **Description** | What it does, plus *Description to be added by the owner.* when `description_pending` is set |
+| **Department** | Who uses it, or *All departments* |
+| **Tags** | Its type, its stage (green S5; amber S1 to S4; blue LL; grey PL and S0), its site, and *Proposed for other plants* |
+| **Similar tool** | A system elsewhere that does the same job |
+| **Open system ↗** / **Open in Hitech Platform ↗** | Opens it in a new tab, through its short link so the visit is counted. *Link not listed yet* when it has none |
 
-Click a tile for its **detail pop-up**: full description, owner, short link,
-uptime and the recent health checks.
+So when an area box is lit red, open it: the down system is the card with
+the red header, listed first. A card that is up, not checked yet or paused
+looks normal. The same red header shows in search and filter results. The
+page refreshes itself every minute.
+The health checks run on their own timer; there is no button to force one.
 
-The page refreshes itself every minute. Press **Check now** to force an
-immediate health check.
+### Reading the click counts
 
-### Find an app: search and favorites
-- **Search** — type in the search bar above the groups, or press `/`
-  anywhere on the dashboard. Apps from **every** group are matched on
-  name, description, group, owner and `/go/` short name, as you type. Each
-  word must match, so `bom style` finds an app whose name says BOM and whose
-  description says style. Press `Esc` to clear.
-- **Favorites** — tap the **☆** on a tile (it turns orange), then click
-  **★ Favorites** at the top right of the orange bar to see only your
-  starred apps. Click it again to go back to the groups. The number on the
-  button is how many you have starred.
+Every click on a short link is still recorded in `daily_hits`, but since
+2026-12-07 the page no longer shows clicks. To read them, from the
+dashboard's folder:
+
+```powershell
+py -c "import db; c = db.get_conn(); [print(*r, sep=' | ') for r in c.execute('SELECT l.name, SUM(h.hits), COUNT(DISTINCT h.ip) FROM links l JOIN daily_hits h ON h.link_id = l.id GROUP BY l.id ORDER BY 2 DESC')]"
+```
+
+That prints each system's total clicks and how many different people (IP
+addresses) clicked. Add `WHERE h.day = date('now', 'localtime')` before
+`GROUP BY` for today only.
+
+### Find an app: search, filters and favorites
+
+- **Search** — type in the search bar, or press `/` anywhere on the
+  dashboard. Apps from **every** area are matched as you type, on name,
+  description, area, owner, short name, departments, stage, site and similar
+  tool. Each word must match, so `defect line` finds an app with both words.
+  Press `Esc` to clear.
+- **Filters** — four dropdowns beside the search bar: **Type**, **Area**,
+  **Stage** and **Department**. **Stage** offers only the stages in use, live
+  first. **Department** lists all 14 departments, and a system marked *All
+  departments* matches every one, as on the Hub. A filter that is set is
+  outlined in orange.
+- **Favorites** — tap the **☆** on a card (it turns orange), then open
+  **Menu → Favorites** at the top right to see only your starred apps.
+  Pick it again to go back to the areas.
+
+Search, filters and Favorites combine: *Report* + *Quality* + `needle` shows
+the quality reports that mention needles. While any of them is on, a
+**Filtered by …** bar says what, and **Clear filters** resets everything.
+
+They are all kept in the address bar (`?q=...`, `?type=report`,
+`?g=Quality` for the Area, `?stage=S5`, `?dept=qc`, `?fav=1`), so the minute
+reload keeps them, and a link to `/?fav=1` opens straight into Favorites.
+The minute reload also waits while you are typing or a dropdown is open.
 
 Favorites are saved in **the browser**, not on the server: the app has no
 login, so this gives everyone their own list. Two things follow from that.
@@ -127,123 +233,147 @@ clearing the browser's site data removes them. They are stored under the
 `localStorage` key `hta-link-watch-favorites` as a list of link ids, and a
 deleted link's star is forgotten the next time the dashboard loads.
 
-The search text and the Favorites view are kept in the address bar
-(`?q=...`, `?fav=1`), so the minute reload keeps them, and a link to
-`/?fav=1` opens straight into Favorites.
+### The top bar: Dashboard, Menu, your name
 
-### Pause / Delete
-- **Pause** — stops counting and health checks, but the short link **keeps
-  forwarding**, so nobody's saved bookmark breaks. **Resume** turns it back on.
-- **Delete** — removes the link **and all of its click history**.
+The orange bar holds **Dashboard**, the **Menu**, the language picker and
+the **signed-in name**, in that order. The Menu opens a small panel with:
 
----
-
-## Start buttons — bringing the apps back after a reboot
-
-When the server restarts, every internal app that was running in a terminal
-goes down with it. Instead of opening a terminal for each one, you can give a
-link a **start command**. It then gets a **Start** button next to its status,
-and a **Start all down** button appears at the top of the dashboard.
-
-```
-Reboot  ->  the dashboard starts by itself   (Windows service "pck-dashboard")
-        ->  click "Start all down"           (on the dashboard)
-        ->  every other app comes back
-```
-
-### Telling the dashboard how to start an app
-
-Add one `[process:<name>]` section per app at the bottom of `config.ini`:
-
-```ini
-[process:my-app]
-link    = my-app
-command = npm run dev
-cwd     = D:\Path\To\my-app
-```
-
-| Key | Meaning |
+| In the Menu | What it does |
 |---|---|
-| section name | any short name — it also names the log file (`logs\my-app.log`) |
-| `link` | the `/go/<slug>` name of the link this app sits behind |
-| `command` | exactly what you would type in the terminal |
-| `cwd` | the folder you would type it in |
+| **Requests related to you** | Opens `/requests`. The red number is how many requests wait on you (see "Requests related to you") |
+| **Your Systems** | Opens `/your-systems`: the systems you work in, as cards, with search and a Type filter (see "Your Systems") |
+| **Favorites** | Shows only your starred apps: on the dashboard it switches the view in place, from any other page it opens the dashboard's Favorites view. The number is how many you have starred |
+| **How to build** | Opens `/new-system`: how a new system gets built, S0 to S5 (see "How a new system gets built") |
 
-**Where to find the slug:** it is the `/go/...` line shown under each link
-name on the dashboard. `http://SERVERNAME:8090/go/my-app` → the slug is
-`my-app`. It must match **exactly**, or no button appears.
+The Menu closes when you pick something, click elsewhere or press `Esc`, and
+it works without JavaScript. The Menu button is filled white while you are
+on the Requests, Your Systems or How to build page, or viewing Favorites. On
+screens 790px wide and below, Dashboard, the Menu and the name move to a
+second row under the brand, and the language picker sits beside the brand.
 
-**Two processes behind one link** (a backend and a frontend): give both
-sections the same `link`. One button starts both, in the order they appear
-in the file.
+**The signed-in name** comes last, after the language picker: a
+circle with the initials, then the name (on phones, the circle only; the
+full name shows on hover). It is a **MOCKUP for now**: everyone sees the
+one name set in `config.ini`:
 
 ```ini
-[process:my-dashboard-backend]
-link    = my-dashboard
-command = py .\serve.py
-cwd     = D:\Path\To\my-dashboard
-
-[process:my-dashboard-frontend]
-link    = my-dashboard
-command = py -m http.server 8080 --directory dist
-cwd     = D:\Path\To\my-dashboard\frontend
+[user]
+mock_name = Chayodom K.
 ```
 
-> The dashboard itself is deliberately **not** listed — it cannot start
-> itself. It runs as the Windows service `pck-dashboard` instead, which
-> Windows starts at boot (see **"Running as a Windows service (NSSM)"**).
+Empty hides it. Restart after changing it (`config.ini` is read at start).
+**Later the dashboard will take the login name from the main web.** The
+name comes from one function, `current_user_name()` in `app.py`: when the
+main web passes the signed-in user along (for example in the request it
+forwards), change that function to read it there. The top bar stays as it
+is.
 
-**Pin the port of every Vite app you start this way.** `npm run dev` does not
-guarantee a port: Vite takes 5173 if it is free and otherwise walks up to
-5174, 5175, … So the port an app lands on depends on what else happened to
-start first, and the link you saved in the dashboard silently stops matching
-— the app is running fine but its row reads Down. Fix it in the app's own
-`vite.config.js`, not here:
+### Language: ไทย, English, Tiếng Việt, 中文
+The picker with the globe icon in the orange bar switches every page. The
+choice is saved in a `lang` cookie for a year, so each browser remembers
+its own. Until someone picks, the browser's own language is used if it is
+one of the four, otherwise English.
 
-```js
-export default { server: { port: 5174, strictPort: true } }
+Labels, buttons, messages, the area names, the types, the stages LL and PL,
+and the sites *All sites* and *Overseas plants* are translated. **System
+names, descriptions, department names, stage names S0 to S5 and request
+titles are not**: they are master data and stay as recorded, as on the Hub.
+The dashboard's heading, **HI-Tech Digital Hub**, is a name too: its row in
+`i18n.py` holds the same English in every language, so it never changes.
+
+**Adding or changing text on a page.** Every string on screen is written
+in English inside `_()` in a template, or `tr()` in `app.py`, and
+[`i18n.py`](../i18n.py) holds its Thai, Vietnamese and Chinese in one row:
+
+```python
+"Clear filters": ("ล้างตัวกรอง", "Xóa bộ lọc", "清除筛选"),
 ```
 
-`strictPort` makes Vite **fail loudly** instead of drifting to another port,
-which is what you want: a startup error in `logs\<name>.log` is far easier to
-diagnose than a link that is mysteriously Down. Give each app its own port
-and set the link's destination to that same port.
+Values go in as `{name}`, in every language: `_("Similar tool: {x}", x=...)`.
+`tests/test_i18n.py` reads the templates and `app.py`, and fails if a string
+has no row, if a row lost a `{placeholder}`, or if a row is no longer used.
+So after changing text, run the tests and add the row they name. Words
+taken from the Hub use the Hub's own translations.
 
-### What happens when you click Start
+## Requests related to you
 
-1. The dashboard pings that link **right now** to see whether it is already
-   answering. If it is, it refuses and tells you so. This is what stops a
-   second copy being launched to fight the first one for the same port.
-2. Otherwise every process for that link is started, **detached** — so they
-   keep running after you close the dashboard's terminal.
-3. Everything each app prints is appended to `logs\<section name>.log`.
-4. After a few seconds the link is checked again and the status updates.
+`/requests` (**Menu → Requests related to you**) is the Digital Hub's panel
+of Task Tracker requests: the ones of your department, or raised by you,
+with whose turn it is.
 
-An app that starts and then dies on its own is **not** reported as an error.
-The health check is what tells you whether it really came up — and the log
-file tells you why it did not.
+> ⚠️ **The requests are MOCK DATA for now:** a snapshot of 127 requests
+> copied from the Hub on 4 Dec 2026, kept in
+> [`task_tracker.py`](../task_tracker.py). The page says so. Later the module
+> will read the Task Tracker itself.
 
-> The status check is always **live**, never the last saved result. Right
-> after a reboot the newest stored check is stale and still says "online",
-> which would refuse to start exactly the apps this button exists for.
+**Who "you" are.** Until AD can say who is signed in, the page asks for a
+**Scope of work** (your department; Production until you pick) and,
+optionally, **Your name on requests**. Both are kept in cookies
+(`req_dept`, `req_name`) for a year, so the page and the Menu's count
+remember them. A request is yours if it belongs to that department, or its
+requester's name contains what you typed.
 
-### Checking your configuration
+**Whose turn it is**, from the tracker status, as on the Hub:
 
-Every time the dashboard starts, it reports what it found:
+| Tracker status | Flag | Progress |
+|---|---|---|
+| Test Success | **Your input needed** (red): your turn to test and confirm | Test |
+| Wait Summary | **May need your input** (amber): the requirement is not confirmed | Requirement |
+| Wait Develop, On Develop, Wait Test, On Testing | **No action for you** (grey): with the Wisdom team | Queued, Develop or Test |
 
+The page lists yours first, then the maybes, then the central team's; six at
+first, then **Show all**. Titles, names and tracker statuses stay as
+recorded.
+
+**Connecting the real Task Tracker** means changing `task_tracker.py` only.
+The rest of the app calls `requests_for(dept, name)` and `count_flags()`,
+and reads these fields of each request: `id`, `dept` (a department code as
+in the table above), `dept_name`, `title`, `requester`, `status` (the
+one-letter code), `status_label`, `step` (0 to 3) and `flag` (`need`,
+`maybe` or `none`). When the data is live, also remove the two snapshot
+notes ("Task progress is a snapshot…", "Task Tracker snapshot, 4 Dec 2026")
+from `templates/requests.html` and their rows from `i18n.py`.
+
+## Your Systems
+
+**Menu → Your Systems** opens `/your-systems`, a page of the systems someone
+works in, shown as the dashboard's cards: description, departments, tags,
+the red **Down** header when one is down (down ones first), the star, and
+the Open link through the short link. Above the cards are a **search bar**
+and a **Type** filter that work as on the dashboard (`/` to search, *Filtered
+by …* and **Clear filters**, kept in the address as `?q=` and `?type=`). For
+now it is a **demo list, the same for everyone**, and the page says so. It
+is set in `config.ini`:
+
+```ini
+[your_systems]
+slugs = hitech-platform, task-tracker
 ```
-[runner] Start buttons for 3 link(s): my-app, my-dashboard, ...
-```
 
-If a slug in `config.ini` matches no link on the dashboard, it says so
-instead of silently leaving the button out:
+List short-link names (the `slug` in `data.db`), comma-separated, in the
+order to show them, then restart the dashboard (`config.ini` is read at
+start). A slug that is not in `data.db` is skipped; a system with no link
+yet is shown, and its card says *Link not listed yet*. With none left, the
+page says *No systems are listed yet*.
 
-```
-[runner] WARNING: config.ini has link = 'my-app', but no link on the
-         dashboard uses that slug - no button for it
-```
+**Later it will come from AD.** The list is built by one function,
+`your_systems()` in `app.py`: when AD can say who is signed in, change that
+function to ask AD for that person's systems. The page and the Menu stay as
+they are.
 
-That warning is the usual explanation for a missing Start button.
+## How a new system gets built
+
+**Menu → How to build** opens `/new-system`: the Digital Hub's
+"How a new system gets built", copied over. It shows the six stages S0 to S5
+as a two-lane flow (four steps at the factory on test data, then the central
+team on live data), the gate between each step, the two early exits
+(*Already exists: use it*, *Planned: join as pilot*) and one card per stage
+saying what happens and who holds it.
+
+It is a fixed page: `templates/new_system.html` and `static/new-system.css`.
+The stage names come from `STAGES` in `app.py`, the texts from `i18n.py`
+(the Hub's own translations). To change a step, edit its English text in the
+template and its row in `i18n.py`.
 
 ---
 
@@ -312,9 +442,12 @@ New-NetFirewallRule -DisplayName "Link Watch Dashboard" -Direction Inbound -Prot
    ```
    Once it works, stop it and install it as a service so it survives reboots
    (see **"Running as a Windows service (NSSM)"**)
-4. Add your real links on **Manage links**. If any demo links are showing,
-   delete them here — step 2 stops new demo data being created but does not
-   remove demo data that already exists (see **How to run** above)
+4. Add your real links to `data.db` (see **"How to add and check a link"**),
+   or load the Digital Hub's systems with `import_hub_systems.py` (see
+   **"Where the current systems came from"**). If any demo links are
+   showing, delete them there too — step 2 stops new demo data being created
+   but does not remove demo data that already exists (see **How to run**
+   above)
 5. Point each link at an address **users' browsers can reach** — a server
    name or IP, not `127.0.0.1`. The `/go/` redirect sends the visitor's own
    browser to that address, so `localhost` would send every user to their
@@ -329,19 +462,38 @@ would overwrite two files you care about:
 | File | Why not to overwrite it |
 |---|---|
 | `data.db` | All your links, click history and check history. Copying over it loses everything |
-| `config.ini` | The server's copy has `sample_mode = false`, the real port, and your `[process:...]` sections |
+| `config.ini` | The server's copy has `sample_mode = false`, the real port, your group order and your Your Systems list |
 
-So when updating, copy only the code:
+So when updating, copy only the code: every `.py` file in the project folder
+(`app.py`, `collector.py`, `db.py`, `groups.py`, `i18n.py`,
+`task_tracker.py`, `sample_data.py`), plus the whole `templates\` and
+`static\` folders.
 
-```
-app.py  collector.py  runner.py  db.py  templates\  static\
-```
+> Files from older versions that are no longer used can be deleted from the
+> server, but are harmless if left: `runner.py`, `jobs.py`, the `reporter\`
+> folder, `static\detail.css`, and `manage.html`, `edit.html`,
+> `_link_detail.html`, `_group_names.html`, `_keep_group.html`, `_jobs.html`
+> and `job_detail.html` in `templates\`. Likewise any `[process:...]`,
+> `[jobs]` and `[job:...]` sections in the server's `config.ini` are now
+> ignored.
+
+> **Scheduled jobs were removed on 2026-12-07.** The Jobs tab, the job pages
+> and the address jobs reported to are gone. A Scheduled Task that still runs
+> through `report.py` keeps working: its reports now fail, and `report.py`
+> only notes that in its own `report_errors.log`, never failing the job.
+> Change such a task (the Excel BOM Compare job was one) back to running its
+> command directly. The `job_runs` table stays in an existing `data.db`,
+> unused; nothing reads it.
 
 > **New database columns are added by themselves.** When an update adds a
-> column (the link **Description** and **Owner** fields did), the dashboard
-> adds it to the existing `data.db` the next time it starts. Links, clicks
-> and check history are kept. Copying a backup of `data.db` first is still
-> a good habit.
+> column (the **Description**, **Owner** and **Type** fields did, and so did
+> the Digital Hub card's fields on 2026-12-07), the dashboard adds it to the
+> existing `data.db` the next time it starts. Links, clicks and check history
+> are kept. Copying a backup of `data.db` first is still a good habit.
+
+> **Paste the new settings into the server's `config.ini`** after this
+> update: `group_order` is now the ten Hub areas, one per line, and
+> `[your_systems]` and `[user]` are new (see **"Configuration reference"**).
 
 and for `config.ini`, **paste any new settings into the server's existing
 file** rather than replacing it. Then restart the dashboard — Python does not
@@ -355,12 +507,18 @@ Restart-Service pck-dashboard      # Administrator PowerShell
 > normally no need to run `pip install` again.
 
 > **Copy the whole `static\` folder, not single files.** The styling is
-> split across five stylesheets (`tokens.css`, `style.css`,
-> `components.css`, `favorites.css`, `detail.css`), and the fonts live in
-> `static\fonts\`. If a stylesheet is missing, the pages still load but
+> split across seven stylesheets (`tokens.css`, `style.css`,
+> `components.css`, `favorites.css`, `filters.css`, `new-system.css`,
+> `requests.css`), the dashboard's script is `dashboard.js`, and the fonts
+> live in `static\fonts\`. If a stylesheet is missing, the pages still load but
 > lose part of their look. With no `tokens.css` at all, the result is plain
 > black text on white. That is the symptom to look for if the dashboard
 > suddenly looks unformatted after an update.
+
+> **Restart after every update, and refresh with `Ctrl+F5`.** The running
+> dashboard keeps its page templates in memory, so changed templates only
+> show after a restart, and browsers may keep the old stylesheets and script
+> until a hard refresh.
 
 ### Start automatically after a reboot
 
@@ -385,8 +543,8 @@ your own account does not. The dashboard then starts by itself as soon as you
 RDP into the server — one step later than "At startup", but it needs no
 special permissions.
 
-Either way, once the dashboard comes back on its own, the only thing left to
-do after a reboot is click **Start all down** to bring the other apps up.
+Either way, this brings back **the dashboard only**. It no longer starts
+the apps it watches (see **"What changed for the apps"** below).
 
 ---
 
@@ -397,9 +555,10 @@ do after a reboot is click **Start all down** to bring the other apps up.
 Service Manager"). Windows starts it at boot and NSSM restarts it if it
 crashes — nobody has to open a terminal after a reboot any more.
 
-**Only the dashboard is a service.** The other apps are still started from the
-dashboard's **Start** buttons, exactly as before. Because the dashboard is
-always up, it can always bring the rest back.
+**Only the dashboard is a service.** Until 2026-12-04 the other apps were
+started from the dashboard's **Start** buttons. Those buttons have been
+removed, so the dashboard now only watches the apps. Each app needs its own
+way back after a reboot (see **"What changed for the apps"**).
 
 ### Why this setup (and not Docker)
 
@@ -411,7 +570,7 @@ We looked at putting every project in Docker Compose first, and dropped it:
 | Linux containers on this server | The server is itself a **VMware VM with nested virtualization turned off**, so neither Hyper-V nor WSL2 can run |
 | A separate Linux VM for Docker | Not available to us |
 | Windows containers | Possible, but 3–5 GB images, no ready-made Python/Node images, and very little help online |
-| Every app as its own NSSM service | Works, but the Start buttons already cover the apps — one service for the dashboard is simpler |
+| Every app as its own NSSM service | Skipped at first, because the dashboard's Start buttons covered the apps. Those were removed on 2026-12-04, so this is now the natural way to bring each app back after a reboot |
 
 A Linux container would also have broken **Windows (Trusted) authentication
 to SQL Server**, which most of our apps use. A service running as a domain
@@ -431,7 +590,9 @@ account keeps it working with no code changes.
 | Log | `logs\dashboard-service.log` (rotates at 10 MB) | What the dashboard prints — the service has no window |
 | Extra environment | `PYTHONUNBUFFERED=1` | Without it Python holds output back and the log lags behind |
 
-All of this is done by **`install-service.ps1`** in the project folder:
+All of this is done by **`install-service.ps1`** in the dashboard's folder on the
+server. It is **not in this repository**: copy it from the server if you
+need to set the service up somewhere else.
 
 ```powershell
 # PowerShell opened with "Run as administrator"
@@ -452,10 +613,11 @@ The service runs as a **domain user**, not the default LocalSystem, for two
 reasons:
 
 1. **Python is installed per-user** (in `AppData`). Under LocalSystem, `py`
-   cannot find it, and every app the dashboard starts would fail.
+   cannot find it.
 2. **The apps log in to SQL Server with Windows authentication.** Apps started
-   by the dashboard inherit its account, so they connect as that user — just
-   like when they were started from a terminal.
+   from the old Start buttons inherited the dashboard's account, so they
+   connected as that user. Any service made for an app later needs a domain
+   account for the same reason.
 
 NSSM granted the account the **"Log on as a service"** right automatically
 during setup.
@@ -474,10 +636,11 @@ during setup.
 ### Why `AppKillProcessTree = 0`
 
 When NSSM stops a service it normally kills **every process the service
-started**, too. The apps launched from the Start buttons are children of the
-dashboard, so a plain `Restart-Service pck-dashboard` would take all of them
-down with it. Setting `AppKillProcessTree` to `0` makes NSSM stop only the
-dashboard and leave the apps running.
+started**, too. The apps launched from the old Start buttons are children of
+the dashboard until the server next reboots, so a plain
+`Restart-Service pck-dashboard` would take all of them down with it. Setting
+`AppKillProcessTree` to `0` makes NSSM stop only the dashboard and leave the
+apps running. **Keep it at `0`**: updating the dashboard is a restart.
 
 This setting **does not exist in plain NSSM 2.24** (the 2014 release on the
 main download page). It needs build **2.24-101** or later:
@@ -513,13 +676,18 @@ No admin rights needed for any of these:
 
 ### What changed for the apps
 
-- Apps started from the Start buttons now run **under the service**: no
-  console window appears on the desktop. Their output still goes to
-  `logs\<name>.log`, as before.
-- After a reboot the dashboard is back by itself, but the apps are **not** —
-  click **Start all down**.
-- If an app crashes, nothing restarts it automatically; its row turns Down and
-  you click Start.
+> ⚠️ **Since 2026-12-04 the dashboard does not start any app.** The Start,
+> Restart and Start all down buttons were removed, and the dashboard became
+> view-only.
+
+- Apps already running keep running: they were started by the old buttons
+  and `AppKillProcessTree = 0` lets them survive a dashboard restart.
+- **After the next server reboot, nothing brings them back.** The dashboard
+  returns by itself, but every app stays **Down** until it is started some
+  other way: by hand from a terminal, with the command and folder in the
+  table under **"This deployment"**, or better, by giving each app its own
+  NSSM service or an "At startup" Task Scheduler task.
+- If an app crashes, nothing restarts it; it shows as Down.
 
 ### Problems hit during the first install (2026-11-30)
 
@@ -533,10 +701,17 @@ No admin rights needed for any of these:
 
 ## This deployment (Hi-Tech Apparel)
 
+> **Since 2026-12-07 `data.db` holds the Digital Hub's 60 systems** (see
+> "Where the current systems came from"), and the apps in the table below
+> are no longer listed on the dashboard. They still run on the server, so
+> the table stays as the record of how each one is started. To list one
+> again, add it as a link.
+
 Everything above is generic. This section records how *our* install is set
 up. Links and click history live in `data.db`, which is **excluded by
 `.gitignore`** — so a fresh clone starts with no links at all and this table
-is the record of what to recreate.
+is the record of what to recreate. The **Started by** column is how each app
+is started by hand; the dashboard no longer does it.
 
 **Server:** `<server-ip>` (the `SERVER_IP` value in your local `.env`, kept out of git) · dashboard on port **8090** →
 `http://<server-ip>:8090`
@@ -615,14 +790,13 @@ three, a green row on a Vite link still only means "something answered", not
 | `[health] check_interval_minutes` | How often every link is pinged. One pass is **sequential**, so allow `timeout_seconds` per unreachable link | `30` |
 | `[health] timeout_seconds` | How long to wait before calling a link Down | `10` |
 | `[health] ssl_verify` | `false` accepts self-signed internal certificates | `false` |
-| `[app] sample_mode` | `true` = create demo links/history **when the database is empty**. Set `false` on the server. Turning it off does not delete demo data already in `data.db` | `true` |
-| `[process:<name>] link` | The `/go/<slug>` name of the link this app is behind | — |
-| `[process:<name>] command` | Exactly what you would type in the terminal to start it | — |
-| `[process:<name>] cwd` | The folder to run that command in | — |
+| `[app] sample_mode` | `true` = create demo links/history **when the database is empty**. Set `false` on the server. Turning it off does not delete demo data already in `data.db` | `false` |
+| `[dashboard] group_order` | The area boxes, top to bottom. Either comma-separated on one line, or **one per line** (needed when a name has a comma, like *Planning, orders and shipment*; indent every line after the first). Areas not listed come after, alphabetically; links with no area go under **Other** | the ten Hub areas |
+| `[your_systems] slugs` | The **Your Systems** page's demo list: short-link names, comma-separated, in the order shown. Later this comes from AD | `hitech-platform, task-tracker` |
+| `[user] mock_name` | The **mockup** name at the top right, the same for everyone; empty hides it. Later the login name comes from the main web | `Chayodom K.` |
 
-A `[process:...]` section missing any of the three keys is ignored, with a
-message at startup saying which section was skipped. See **"Start buttons"**
-above for the full explanation.
+`${NAME}` anywhere in `config.ini` is filled from the local `.env` file
+(kept out of git) when the dashboard starts.
 
 ---
 
@@ -666,16 +840,19 @@ error code or no answer within 10 seconds.
 
 | Library | Job in this project | Why this one |
 |---|---|---|
-| **Flask** | The web framework — serves the dashboard pages, the manage forms, and the `/go/...` redirect route | Small, simple, perfect for internal tools; one file is enough |
+| **Flask** | The web framework — serves the dashboard pages and the `/go/...` redirect route | Small, simple, perfect for internal tools; one file is enough |
 | **APScheduler** | The background timer that runs health checks on the `check_interval_minutes` schedule while the web app keeps serving pages | Runs inside the same process — no separate service or Task Scheduler entry needed for the checks |
 | **requests** | Makes the health-check calls to each destination URL and measures response time | The standard way to make HTTP calls in Python. Configured with `trust_env=False` so checks go **directly** to your apps, never through the company proxy (a proxy would answer instead of the real link and fake the result) |
 | **sqlite3** *(built into Python)* | The database — one file, `data.db` | Nothing to install or administer; a single file holds everything and is trivial to back up |
-| **subprocess** *(built into Python)* | Starts the app behind a link when you click **Start** | Each app is launched through `cmd /c` (so both `py ...` and `npm ...` work the same way) and detached from the dashboard's console, so it keeps running after you close that terminal |
 | **Jinja2** *(comes with Flask)* | Fills the HTML templates in `templates/` with live numbers | Standard Flask templating |
 
 No JavaScript frameworks, no internet CDNs, no external services. The web
-pages are plain HTML + CSS, plus a few small inline scripts: the Copy button,
-the tile pop-ups and minute reload, and search and favorites. So everything
+pages are plain HTML + CSS, plus one small script, `static/dashboard.js`,
+on every page with cards (the dashboard and Your Systems): search, the
+filters, the stars, keeping your place when an area box opens, and the
+minute reload. The Favorites view and forgetting the stars of deleted links
+happen on the dashboard only, since only it lists every app
+(`templates/base.html` adds a few lines to close the Menu). So everything
 works on a server with **no internet access**. That rule covers the styling
 too: the Geist fonts are bundled in `static/fonts/` (SIL Open Font License),
 and the browser tab icon is written into the page itself rather than loaded
@@ -685,21 +862,23 @@ as a file, so a page never waits on something it cannot reach.
 
 The look is the **HI-Tech Apparel corporate theme**: white pages, an
 orange-to-red brand bar along the top, and orange as the one accent colour
-(buttons, links, the active tab, today's bar in each chart). Red on the page
+(buttons, links, the active tab, the Menu, a filter that is set). Red on the page
 is kept for **down**, and it always comes with a dot and a word, never colour
 alone. Green means online.
 
-The stylesheets are loaded in this order by `templates/base.html` (the
-dashboard adds `detail.css`). The order matters: each one relies on the ones
-before it.
+The stylesheets are loaded in this order by `templates/base.html`; the two
+page stylesheets are added by their own page. The order matters: each one
+relies on the ones before it.
 
 | File | Holds | Change it when |
 |---|---|---|
 | `tokens.css` | Every colour, spacing step, corner radius and shadow, plus the bundled fonts | You want to **recolour** the dashboard |
-| `style.css` | The page shell: brand bar, headings, cards, form fields, buttons, footer | You are changing a control or the page frame |
-| `components.css` | The data parts: stat tiles, the health donut, tables, group boxes, app tiles, status pills, charts | You are changing how the numbers are displayed |
-| `favorites.css` | The search bar, the ☆ on each tile, the **★ Favorites** button, and each link's description and owner | You are changing search, favorites or descriptions |
-| `detail.css` | The app detail pop-up (dashboard only) | You are changing the pop-up |
+| `style.css` | The page shell: brand bar, headings, messages, buttons, footer | You are changing a control or the page frame |
+| `components.css` | The data parts: stat tiles, the health donut, the area boxes, the **app cards** and their tags | You are changing how a card or the numbers look |
+| `favorites.css` | The **Menu** in the top bar, the search bar and the ☆ on each card | You are changing the Menu, search or favorites |
+| `filters.css` | The language picker, each link's Type tag, the **four filter dropdowns** and the *Filtered by* bar | You are changing the filters, types or the picker |
+| `new-system.css` | The **How to build** page: its flow diagram and stage cards | Only that page |
+| `requests.css` | The **Requests related to you** page: the form, the counts, the request cards | Only that page |
 
 **To change a colour, edit `tokens.css`.** The other files point at tokens
 like `var(--accent)` instead of holding colours of their own, so one edit
@@ -709,8 +888,9 @@ there reaches every page. The brand colours are at the top of the file:
 |---|---|
 | `--brand-orange`, `--brand-red`, `--brand-grad` | The brand bar's orange-to-red gradient, and the active tab underline |
 | `--accent`, `--action` | Orange fills with white text on them: main buttons, the active Favorites count |
-| `--accent-mark` | Orange text and lines on white: short links, hover states, today's chart bar |
+| `--accent-mark` | Orange text and lines on white: links, hover states, the card's Open link |
 | `--ok`, `--bad`, `--wait` | Online green, down red, not-checked-yet grey |
+| `--warn`, `--info`, `--idle`, `--panel-2` | The Hub's amber (stages S1 to S4, *Similar tool*, *May need your input*), blue (stage LL), grey tags, and the card background |
 
 There is one theme only. The dashboard no longer switches to dark with
 Windows.
@@ -729,17 +909,10 @@ The **HT** monogram is a stand-in, not the official company logo. To use the
 real logo, replace the `<svg class="brand-mark">` in `base.html` with an
 `<img>` of the logo file placed in `static/`, about 32 px high.
 
-Below 900px wide the link table stops being a table: each row becomes its own
-card. That works because every `<td>` in `templates/dashboard.html` and
-`templates/manage.html` carries a `data-label="..."` attribute — on a narrow
-screen CSS prints that label beside the value, since the real column headings
-are hidden. **If you add a column, give its cells a `data-label` too**, or it
-will lose its heading on phones.
-
 ### How one health-check pass runs
 
-`collector.run_health_checks()` walks the enabled links **one at a time** in a
-single loop — there is no concurrency. A link that answers costs a few
+`collector.run_health_checks()` walks the enabled links that have a URL
+**one at a time** in a single loop — there is no concurrency. A link that answers costs a few
 milliseconds, but a link that is unreachable costs the full
 `timeout_seconds` before `requests` gives up.
 
@@ -759,8 +932,8 @@ update as the loop reaches them, not all at once. If you change a link's URL
 and restart, wait for a full pass before judging the result — otherwise you
 are reading stale rows and will blame the wrong thing.
 
-To force a complete pass immediately instead of waiting, either click
-**Check now** on the dashboard, or run it synchronously:
+To force a complete pass immediately instead of waiting, run it
+synchronously on the server:
 
 ```
 python -c "import collector; collector.run_health_checks(10, False)"
@@ -772,26 +945,31 @@ healthy link that is actually down.
 
 ---
 
-### The database (4 tables in `data.db`)
+### The database (3 tables in `data.db`)
 
 | Table | One row means | Used for |
 |---|---|---|
-| `links` | one tracked link (name, short name, destination, enabled, group, description, owner) | the list you manage, the group boxes and tiles |
-| `daily_hits` | "link X was clicked N times by IP Y on day Z" | clicks today/total, **people** counts (unique IPs), the 14-day chart |
-| `checks` | one health check result (ok?, HTTP code, milliseconds) | Online/Down status + response time (kept 30 days) |
-| `job_runs` | one finished run of a scheduled job | the Jobs view (kept 90 days) |
+| `links` | one system: name, short name, destination, enabled, area, type, description, owner, and the Hub card's departments, stage, site, similar tool, platform, proposed and description-pending | the area boxes and cards; IT edits it directly (see "How to add and check a link") |
+| `daily_hits` | "link X was clicked N times by IP Y on day Z" | click and **people** counts (unique IPs); no longer shown on the page, read them with SQL (see "Reading the click counts") |
+| `checks` | one health check result (ok?, HTTP code, milliseconds) | Online/Down in the band and the area boxes (kept 30 days) |
+
+A `data.db` from before 2026-12-07 also has a `job_runs` table from the
+removed Jobs view. Nothing reads it; it can be dropped or left.
 
 `db.init_db()` runs on every start. It creates missing tables, and adds any
 `links` column an older `data.db` is missing (`group_name`, `description`,
-`owner`), so updating never needs a manual database step.
+`owner`, `link_type`, and the Hub card's columns), so updating never needs a
+manual database step.
 
 Favorites are **not** in the database: they live in each browser (see
-"Find an app: search and favorites").
+"Find an app: search, filters and favorites"). Neither are the requests:
+they are mock data in `task_tracker.py`, and your department and name for
+them are cookies.
 
 Storing clicks per **day + IP** (instead of one row per click) keeps the
-database tiny forever, while still answering every question the dashboard
-asks: total clicks (sum), unique people (count different IPs), and the
-daily chart (group by day).
+database tiny forever, while still answering every question about use:
+total clicks (sum), unique people (count different IPs), and use per day
+(group by day).
 
 ---
 
@@ -799,20 +977,25 @@ daily chart (group by day).
 
 | File | What it is |
 |---|---|
-| `app.py` | The web app: pages, short-link redirect (`/go/...`), scheduler, Start buttons |
-| `collector.py` | Health checks (ping every link, save status + speed) |
-| `runner.py` | Starts the app behind a link — reads `[process:...]`, launches it detached |
+| `app.py` | The web app: pages, short-link redirect (`/go/...`), scheduler, language picker, the Hub card's master lists (areas, departments, stages, sites), Your Systems, who "you" are for requests, the signed-in name (`current_user_name()`, a mockup) |
+| `collector.py` | Health checks (ping every link that has a URL, save status + speed) |
+| `groups.py` | Sorts the links into area boxes in `group_order` |
+| `task_tracker.py` | **Mock data**: the Task Tracker snapshot behind **Requests related to you**, and how a request is matched and flagged. Later it will read the Task Tracker |
 | `db.py` | Database (SQLite) — tables and click recording |
+| `i18n.py` | The Thai, Vietnamese and Chinese for every English string on screen, and how the language is picked |
 | `sample_data.py` | Demo data for local testing only |
-| `config.ini` | All settings (port, intervals, sample mode, start commands) |
+| `config.ini` | All settings (port, intervals, sample mode, area order, Your Systems, the mockup user name) |
 | `data.db` | The database file — **this is your data; back it up** |
-| `logs/` | What each started app printed — created on the first Start — plus `dashboard-service.log`, the dashboard's own output when it runs as a service. Not backed up |
-| `install-service.ps1` | Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
-| `tests/` | `python -m pytest tests/` — the launcher tests start real processes |
-| `templates/` | The web pages (Jinja2): `base.html` frame (brand bar, Favorites button), `dashboard.html` (tiles, search and favorites script), `_link_detail.html` (the pop-up), `manage.html`, `edit.html`, `missing.html`, plus the Jobs pages |
-| `static/` | The styling: `tokens.css` (theme colours), `style.css` (shell, forms, buttons), `components.css` (tiles, donut, tables, charts), `favorites.css` (search, stars, descriptions), `detail.css` (pop-up), and `fonts/` |
+| `logs/` | `dashboard-service.log`, the dashboard's own output when it runs as a service, plus the logs of apps the old Start buttons launched. Not backed up |
+| `install-service.ps1` | *On the server only, not in this repository.* Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
+| `import_hub_systems.py` | *Not in this repository* (it holds internal addresses). Replaced the links with the Digital Hub's 60 systems on 2026-12-07 |
+| `tests/` | `python -m pytest tests/` — the health-check tests start a real local web server |
+| `templates/` | The web pages (Jinja2): `base.html` frame (brand bar, Menu, language picker), `dashboard.html` (the band, search and filters, area boxes, cards; its script is `static/dashboard.js`), `new_system.html` (How to build), `requests.html` (Requests related to you), `your_systems.html` (Your Systems), `_card.html` (the app card) and `_finder.html` (the search bar and filters), both shared by the dashboard and Your Systems, `_page_script.html` (the page script and its words), `_type_tag.html` (a link's Type tag), `missing.html` |
+| `static/` | The styling: `tokens.css` (theme colours), `style.css` (shell, buttons), `components.css` (donut, area boxes, cards), `favorites.css` (Menu, search, stars), `filters.css` (language picker, type tags, filters), `new-system.css`, `requests.css`, `dashboard.js` (search, filters, the stars, minute reload; on the dashboard and Your Systems), and `fonts/` |
 | `README.md` | GitHub landing page — what the dashboard is, for anyone |
 | `docs/DEVELOPER-GUIDE.md` | this file — setup, deployment, settings, internals |
+| `docs/Diagram Flow.md` | box-and-arrow diagrams of what talks to what |
+| `docs/images/` | the README's screenshots |
 
 **Backup** = copy `data.db` somewhere safe (links, click history, and check
 history are all inside this one file).
@@ -830,14 +1013,17 @@ history are all inside this one file).
 | Link shows Down but works in browser | The server pings the **destination URL** directly — make sure that URL is reachable *from the server itself*, not only from your PC |
 | Clicks not increasing | Users are probably opening the destination directly instead of the short `/go/` link |
 | Works on server, not from other PCs | Open the firewall port (command above) |
-| **No Start button on a link** | The slug in `config.ini` must match the link's `/go/...` name exactly. Restart the dashboard and read the `[runner]` lines — a mismatch is named there |
-| **No Start buttons at all, and no "Start all down"** | There are no `[process:...]` sections in `config.ini`. On the server, check with `findstr /C:"[process:" config.ini` |
-| **Says "Started" but the link stays Down** | The app was launched but did not come up. Open `logs\<name>.log` — the reason is at the bottom |
-| **"already online - left it alone"** | Something is already answering on that address. That is the guard doing its job; it will not launch a second copy |
-| **Demo links still showing after `sample_mode = false`** | The flag only stops *new* seeding; it never deletes. Remove the demo links on **Manage links** — deleting a link also removes its clicks and check history — or delete `data.db` to start clean |
+| **Every app is Down after a server reboot** | Expected: the dashboard no longer starts the apps. Start each one with its command from **"This deployment"**, and give each its own service or startup task so it comes back by itself (see **"What changed for the apps"**) |
+| **A new link stays on Waiting** | It is checked at the next health-check pass, up to `check_interval_minutes` later. To check now, run the pass by hand (see "How one health-check pass runs") |
+| **Demo links still showing after `sample_mode = false`** | The flag only stops *new* seeding; it never deletes. Delete the demo links (see "How to add and check a link") — deleting a link also removes its clicks and check history — or delete `data.db` to start clean |
 | **A link is Down but the app is definitely running** | Check the **port** first: `python -c "import socket;s=socket.socket();s.settimeout(2);print(s.connect_ex(('SERVER-IP',PORT))==0)"`. `True` means something is listening and the URL is wrong; `False` means nothing is there. For Vite apps the port is the usual culprit |
-| **Status looks wrong right after a restart** | Checks run sequentially and a dead link costs `timeout_seconds` each, so a full pass can take ~40s. Until it finishes you are seeing the *previous* pass. Click **Check now**, or wait a full pass before concluding anything |
+| **Status looks wrong right after a restart** | Checks run sequentially and a dead link costs `timeout_seconds` each, so a full pass can take ~40s. Until it finishes you are seeing the *previous* pass. Wait a full pass, or run one by hand, before concluding anything |
 | **My favorites disappeared** | Favorites are kept in the browser, not on the server. They do not carry over to another PC or browser, and clearing the browser's site data or using a private window loses them. Star the apps again |
-| **Search finds nothing** | Every word typed must match the app's name, description, group, owner or short name. Try fewer words, and check on **Manage links** that the app has not been deleted |
-| **Description or Owner fields missing after an update** | The dashboard is still running the old code. Restart it (`Restart-Service pck-dashboard`); the database columns are added on start |
-| **A Vite app starts but the link is still Down** | If its usual port was taken, Vite quietly moves to the next one, so the saved link no longer matches. `logs\<name>.log` shows the port it actually chose — update the link, then pin the port with `strictPort` (see "Start buttons") so it cannot drift again |
+| **Search finds nothing** | Every word typed must match the app's name, description, area, owner, short name, departments, stage, site or similar tool, and every filter that is set must match too. Try fewer words, or **Clear filters**, and check in `data.db` that the link has not been deleted |
+| **New card fields, pages or the Menu missing after an update** | The dashboard is still running the old code or templates. Restart it (`Restart-Service pck-dashboard`), then refresh the browser with `Ctrl+F5`. The database columns are added on start; existing links get empty card fields until they are filled in |
+| **A card says "Link not listed yet"** | Its `url` is empty. Give it its link (see "Add, change, pause or delete a link") and set `enabled = 1` so it is health-checked |
+| **Requests shows the wrong department or nobody's requests** | Pick your **Scope of work** (and optionally your name) at the top of the page; it is remembered in cookies, so a new browser starts at Production again. The requests are a fixed snapshot until the Task Tracker is connected |
+| **Your Systems says "No systems are listed yet"** | None of the slugs in `[your_systems]` is in `data.db`. Check the spelling against the `slug` column, then restart (`config.ini` is read at start) |
+| **A page is still in English after picking another language** | Text that is not translated yet falls back to English instead of breaking. `python -m pytest tests/test_i18n.py` names every string with no translation |
+| **Thai or Chinese shows as boxes** | The bundled Geist font has no Thai or Chinese; Windows supplies them (Leelawadee UI, Microsoft YaHei). On a PC without those fonts, install the Thai or Chinese language pack |
+| **A Vite app starts but the link is still Down** | If its usual port was taken, Vite quietly moves to the next one, so the saved link no longer matches. The terminal shows the port it actually chose — update the link, then pin the port with `strictPort` (see "Vite ports" under **This deployment**) so it cannot drift again |

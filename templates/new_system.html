@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ _('How a new system gets built') }} · Link Watch{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='new-system.css') }}">
+{% endblock %}
+
+{# Copied from the Hi-Tech Digital Hub's "How a new system gets built":
+   four steps at the factory on test data, then handover to the central
+   team. Stage names S0-S5 are master terms and are not translated. #}
+{% block band %}
+<section class="band-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><a class="back" href="{{ url_for('dashboard') }}">&larr; {{ _('Dashboard') }}</a></p>
+      <h1>{{ _('How a new system gets built') }}</h1>
+      <p class="band-note">{{ _('Ideas and prototypes start at the factory. The central team builds and runs everything that goes live.') }}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+{% set gates = [_('POC approved'), _('screens complete'), _('key user signs off'),
+                _('pack accepted'), _('UAT passed')] %}
+{% set steps = [
+  _('Search this hub and Basic Memory first, then send a request in the Task Tracker. The central team replies: it exists, it is planned, or go ahead with a POC.'),
+  _('Build the screens with test data only, using the standard field names, texts and styles. No connection to live Wisdom or AX data.'),
+  _('Every screen works end to end with test data, the test cases pass and the key user signs off.'),
+  _('Pass the Handover Pack to the central team: working POC, screen list, data dictionary, rules, four-language texts, test results, scope and links.'),
+  _('The central team rebuilds it to the development standard, then runs system and user testing.'),
+  _('It goes live with real data, the POC is switched off, and it is listed here and supported through the IT Service Desk.')] %}
+{% set who = [_('Requester and central team'), _('Your site'), _('Your site with its key users'),
+              _('Your site to central'), _('Central team'), _('Central team')] %}
+{% set X = [20, 198, 376, 554, 732, 910] %}
+
+<section class="path" aria-label="{{ _('How a new system gets built') }}">
+  {# Drawn by hand so the picture carries what the cards cannot: who holds
+     each step and where the handover sits. #}
+  <figure class="flow">
+    <div class="flow-scroll">
+      <svg viewBox="0 0 1080 236" role="img" aria-label="{{ _('From request to production: four steps at the factory on test data, then handover to the central team for build and go-live.') }}">
+        <defs><marker id="fd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <rect class="fd-lane" x="10" y="10" width="704" height="118" rx="12"/>
+        <text class="fd-lanet" x="24" y="32">{{ _('Factory or department · test data only') }}</text>
+        <rect class="fd-lane" x="722" y="10" width="348" height="118" rx="12"/>
+        <text class="fd-lanet" x="736" y="32">{{ _('Central team · live data') }}</text>
+        {% for code, name in stages %}
+        {% set i = loop.index0 %}{% set c = ' c' if i >= 4 else '' %}{% set cx = X[i] + 75 %}
+        <rect class="fd-node{{ c }}" x="{{ X[i] }}" y="50" width="150" height="66" rx="10"/>
+        <text class="fd-code{{ c }}" x="{{ cx }}" y="77" text-anchor="middle">{{ code }}</text>
+        <text class="fd-name{{ c }}" x="{{ cx }}" y="99" text-anchor="middle">{{ name }}</text>
+        {% if not loop.last %}
+        <line class="fd-line" x1="{{ X[i] + 153 }}" y1="83" x2="{{ X[i + 1] - 4 }}" y2="83" marker-end="url(#fd-arrow)"/>
+        <text class="fd-gate" x="{{ X[i] + 164 }}" y="148" text-anchor="middle">{{ gates[i] }}</text>
+        {% endif %}
+        {% endfor %}
+        <path class="fd-line" d="M95 116V190" marker-end="url(#fd-arrow)"/>
+        <path class="fd-line" d="M95 174H291V190" marker-end="url(#fd-arrow)"/>
+        <rect class="fd-out" x="10" y="192" width="170" height="34" rx="8"/>
+        <text class="fd-outt" x="95" y="214" text-anchor="middle">{{ _('Already exists: use it') }}</text>
+        <rect class="fd-out" x="206" y="192" width="170" height="34" rx="8"/>
+        <text class="fd-outt" x="291" y="214" text-anchor="middle">{{ _('Planned: join as pilot') }}</text>
+      </svg>
+    </div>
+    <figcaption>{{ _('From request to production: four steps at the factory on test data, then handover to the central team for build and go-live.') }}</figcaption>
+  </figure>
+
+  <ol class="gates">
+    {% for code, name in stages %}
+    <li><span class="code">{{ code }}</span><b>{{ name }}</b>{{ steps[loop.index0] }}<em>{{ who[loop.index0] }}</em></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

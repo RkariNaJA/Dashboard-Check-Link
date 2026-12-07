@@ -5,36 +5,20 @@ MAX_GROUP_LEN = 60
 
 
 def load_order(config):
-    """[dashboard] group_order: sections top to bottom, comma-separated.
+    """[dashboard] group_order: sections top to bottom.
 
-    Groups not listed still show, after these, alphabetically.
+    Comma-separated on one line, or one group per line - the form to use
+    when a group name has a comma in it. Groups not listed still show,
+    after these, alphabetically.
     """
-    raw = config.get("dashboard", "group_order", fallback="")
-    return [clean_group(g) for g in raw.split(",") if clean_group(g)]
+    raw = config.get("dashboard", "group_order", fallback="").strip()
+    names = raw.splitlines() if "\n" in raw else raw.split(",")
+    return [clean_group(g) for g in names if clean_group(g)]
 
 
 def clean_group(text):
     """'  Mer   Team ' -> 'Mer Team'. Stray spaces must not split a group."""
     return " ".join((text or "").split())[:MAX_GROUP_LEN]
-
-
-def suggestions(order, in_use):
-    """Names for the Group field: the configured ones, then any others."""
-    seen = {name.casefold() for name in order}
-    return list(order) + [n for n in in_use if n.casefold() not in seen]
-
-
-def canonical(text, order, in_use):
-    """Clean `text`, and spell it like a known group if it is one.
-
-    'mer  TEAM' is saved as 'Mer Team', so the Manage table reads the same
-    as the dashboard heading.
-    """
-    name = clean_group(text)
-    for k in suggestions(order, in_use):
-        if k.casefold() == name.casefold():
-            return k
-    return name
 
 
 def is_down(r):

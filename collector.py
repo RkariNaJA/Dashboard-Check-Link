@@ -14,7 +14,8 @@ CHECK_RETENTION_DAYS = 30
 def run_health_checks(timeout_seconds, ssl_verify):
     with get_conn() as conn:
         links = conn.execute(
-            "SELECT id, url FROM links WHERE enabled = 1"
+            # a system with no link listed yet has nothing to ping
+            "SELECT id, url FROM links WHERE enabled = 1 AND url != ''"
         ).fetchall()
 
     for link in links:

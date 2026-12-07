@@ -17,7 +17,6 @@ import app as app_module
 
 @pytest.fixture
 def client(temp_db, monkeypatch):
-    monkeypatch.setattr(app_module, "JOBS", {})
     app_module.app.config["TESTING"] = True
     with temp_db.get_conn() as conn:
         conn.execute("INSERT INTO links (name, slug, url, group_name) "
@@ -53,16 +52,16 @@ def test_results_grid_holds_every_app_once(client):
     assert results.count('<article class="app') == 2
 
 
-def test_search_words_cover_name_short_name_and_group(client):
+def test_search_words_cover_name_short_name_group_and_type(client):
     page = client.get("/").get_data(as_text=True)
 
     words = re.findall(r'data-search="([^"]*)"', page)
-    assert "bom query web bom-query mer team" in words
-    assert "hr form hr-form other" in words      # no group = Other
+    assert "bom query web bom-query mer team system system (transaction)" in words
+    assert "hr form hr-form other system system (transaction)" in words  # no group = Other
 
 
 def test_the_favorites_button_sits_in_the_top_bar_on_every_page(client):
-    for url in ("/", "/manage"):
+    for url in ("/", "/?group=Quality", "/go/no-such-link"):
         page = client.get(url).get_data(as_text=True)
         topbar = page[page.index('class="topbar"'):page.index("</header>")]
 
