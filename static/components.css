@@ -287,8 +287,13 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
 /* ---- a group's apps in a pop-up (templates/dashboard.html) ----------- */
 /* The dialog has no padding, so a click that lands on it rather than on
    its body is a click on the backdrop: the page script closes it then. */
+/* It is as wide as its cards need, up to four columns (--cols, set from the
+   card count below), but never narrower than its header needs: a group of
+   two is a small pop-up of two cards, not two cards and an empty half. */
 .group-dialog {
-  width: min(1180px, calc(100vw - 2 * var(--gut)));
+  --cols: 4;
+  width: min(1180px, calc(100vw - 2 * var(--gut)),
+             max(560px, calc(var(--cols) * 290px + (var(--cols) - 1) * 10px + 2 * var(--s5))));
   max-height: calc(100dvh - 2 * var(--s6));
   margin: auto;            /* centred: style.css zeroes every margin */
   padding: 0;
@@ -304,7 +309,11 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
 .group-dialog[open] { animation: dialog-in var(--m-out) var(--m-ease); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } }
 html:has(.group-dialog[open]) { overflow: hidden; }   /* the page stays put */
-.group-dialog .apps { padding: var(--s5); }
+.group-dialog:has(.apps > .app:nth-child(1):last-child) { --cols: 1; }
+.group-dialog:has(.apps > .app:nth-child(2):last-child) { --cols: 2; }
+.group-dialog:has(.apps > .app:nth-child(3):last-child) { --cols: 3; }
+/* auto-fit: a column with no card folds away, so the cards fill the row */
+.group-dialog .apps { padding: var(--s5); grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
 .group-dialog .table-head {
   position: sticky; top: 0; z-index: 1;
   margin: 0;
