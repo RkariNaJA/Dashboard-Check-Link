@@ -1,38 +1,5 @@
-/* Link Watch (HI-Tech Apparel) - data display: the fleet strip, the band's
-   figures, the link table and the sparkline. Tokens in tokens.css. */
-
-/* ---- the fleet strip: one segment per link, in table order ----------- */
-
-.fleet {
-  display: flex;
-  gap: 3px;
-  margin-top: var(--s5);
-  height: 12px;
-}
-.fleet span {
-  flex: 1;
-  border-radius: 2px;
-  background: var(--band-wait);
-}
-.fleet .is-ok  { background: var(--band-ok);  box-shadow: 0 0 12px -2px var(--ok-glow); }
-.fleet .is-bad { background: var(--band-bad); box-shadow: 0 0 14px -1px var(--bad-glow); }
-.fleet-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s4);
-  margin-top: var(--s2);
-  font: 13px var(--mono);
-  color: var(--band-muted);
-}
-.fleet-key i {
-  display: inline-block;
-  width: 8px; height: 8px;
-  border-radius: 2px;
-  margin-right: 6px;
-  background: var(--band-wait);
-}
-.fleet-key .is-ok i  { background: var(--band-ok); }
-.fleet-key .is-bad i { background: var(--band-bad); }
+/* Link Watch (HI-Tech Apparel) - data display: the band's figures, the
+   group boxes, the link table and the sparkline. Tokens in tokens.css. */
 
 /* ---- health donut: the links band's picture of the fleet ------------- */
 
@@ -225,21 +192,29 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
    status colour, so the wall reads from across the room. */
 
 /* ---- group boxes: the landing view, one per team ------------------- */
-/* Same lit top edge as an app tile, so a closed group with a down app
-   still reads red from across the room. */
 
+/* 5 or 2 across, never 4 or 3: the ten areas then fill every row
+   (2 x 5 wide, 5 x 2 on a laptop) instead of leaving a half-empty last one. */
 .groups {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--s4);
 }
-@media (max-width: 1100px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px)  { .groups { grid-template-columns: minmax(0, 1fr); } }
+/* measured on the page area, not the window: the sidebar takes part of it */
+.page { container: page / inline-size; }
+@container page (max-width: 1160px) {
+  .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .groups .group-name { font-size: 19px; }
+}
+@container page (max-width: 560px)  { .groups { grid-template-columns: minmax(0, 1fr); } }
+/* White while all is well: the orange is the area's icon, the green is the
+   status pill. Only a group with a down app turns red (edge, border, icon,
+   pill). Hover lights the border and the arrow in the accent orange. */
 .group-box {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s1);
   padding: var(--s5);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -250,34 +225,116 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
   box-shadow: var(--shadow-1);
   transition: border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease);
 }
-.group-box:hover { border-color: var(--line-2); box-shadow: var(--shadow-2);
-                   transition-duration: var(--m-in); }
-.group-box::before {
+.group-box:hover { border-color: color-mix(in srgb, var(--accent-mark) 55%, transparent);
+                   box-shadow: var(--shadow-2); transition-duration: var(--m-in); }
+.group-box.is-down {
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+  background: linear-gradient(180deg, var(--bad-soft), transparent 45%), var(--panel);
+}
+.group-box.is-down::before {
   content: "";
   position: absolute;
   left: 0; right: 0; top: 0;
   height: 3px;
-  background: var(--wait);
+  background: var(--bad);
 }
-.group-box.is-up::before   { background: var(--ok);  box-shadow: 0 0 18px 1px var(--ok-glow); }
-.group-box.is-down::before { background: var(--bad); box-shadow: 0 0 22px 2px var(--bad-glow); }
-.group-box.is-down {
-  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
-  background: linear-gradient(180deg, var(--bad-soft), transparent 55%), var(--panel);
+/* The icon beside the name and count; the arrow sits on the status row,
+   so the name keeps the rest of the width. */
+.group-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
 }
-.group-box.is-open { border-color: var(--accent-mark); box-shadow: 0 0 0 1px var(--accent-mark); }
-.group-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
-.group-name { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
-.group-chev { font: 22px/1 var(--mono); color: var(--muted); }
-.group-figs { display: flex; align-items: center; justify-content: space-between;
-              gap: var(--s3); flex-wrap: wrap; }
-.group-num { font-size: 30px; font-weight: 500; letter-spacing: -0.03em;
-             line-height: 1.1; font-variant-numeric: tabular-nums; }
-.group-num small { font-size: 14px; font-weight: 400; letter-spacing: 0;
-                   color: var(--muted); margin-left: 3px; }
-.group-box.is-up .group-num { color: var(--ok); }
-.group-fleet { margin-top: 0; height: 8px; }
-.group-count { font: 13px var(--mono); color: var(--muted); }
+.group-icon {
+  flex: none;
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--brand-orange) 11%, var(--panel));
+  color: var(--accent-mark);
+}
+.group-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor;
+                  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.group-box.is-down .group-icon { background: color-mix(in srgb, var(--bad) 11%, var(--panel));
+                                 color: var(--bad); }
+.group-title { display: flex; flex-direction: column; gap: 2px; min-width: 0;
+               min-height: 40px; justify-content: center; }
+.group-name { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.group-chev {
+  flex: none; margin-left: auto;
+  width: 18px; height: 18px;
+  fill: none; stroke: var(--muted); stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round;
+  transition: transform var(--m-out) var(--m-ease), stroke var(--m-out) var(--m-ease);
+}
+.group-box:hover .group-chev { transform: translateX(3px); stroke: var(--accent-mark);
+                               transition-duration: var(--m-in); }
+.group-meta { font-size: 13px; color: var(--muted); }
+.group-meta > span { white-space: nowrap; }   /* break at the dot, not inside */
+/* the status pill sits on the box's floor, under a hairline, so the pills
+   line up across a row even when one name wraps to two lines */
+.group-foot {
+  display: flex; align-items: center; gap: var(--s2) var(--s3);
+  flex-wrap: wrap-reverse;  /* a long pill in a narrow box: the arrow goes
+                               above it, so the pills stay level in a row */
+  margin-top: auto;
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.group-top { margin-bottom: var(--s5); }
+.group-foot .status { font-variant-numeric: tabular-nums; }
+
+/* ---- a group's apps in a pop-up (templates/dashboard.html) ----------- */
+/* The dialog has no padding, so a click that lands on it rather than on
+   its body is a click on the backdrop: the page script closes it then. */
+.group-dialog {
+  width: min(1180px, calc(100vw - 2 * var(--gut)));
+  max-height: calc(100dvh - 2 * var(--s6));
+  margin: auto;            /* centred: style.css zeroes every margin */
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2), 0 24px 64px rgba(41, 30, 22, 0.18);
+}
+.group-dialog::backdrop { background: rgba(31, 26, 23, 0.45); }
+.group-dialog[open] { animation: dialog-in var(--m-out) var(--m-ease); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } }
+html:has(.group-dialog[open]) { overflow: hidden; }   /* the page stays put */
+.group-dialog .apps { padding: var(--s5); }
+.group-dialog .table-head {
+  position: sticky; top: 0; z-index: 1;
+  margin: 0;
+  padding: var(--s4) var(--s5);
+  align-items: center;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+/* a long group name wraps; the x keeps its place at the top right */
+.group-dialog .table-head h2 { flex: 1 1 0; min-width: 0; }
+.group-dialog form { margin: 0; flex: none; }
+.group-dialog-close {
+  display: grid; place-items: center;
+  width: 36px; height: 36px;
+  font: 24px/1 var(--sans);
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.group-dialog-close:hover { background: var(--sunk); color: var(--ink); }
+/* a phone: the pop-up fills the screen like a sheet */
+@media (max-width: 700px) {
+  .group-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
+                  margin: 0; border: 0; border-radius: 0; }
+  .group-dialog .table-head { flex-wrap: wrap; }
+  .group-dialog .count-note { order: 3; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .group-dialog[open] { animation: none; } }
 
 .app-group { margin-top: var(--s7); }
 /* on Your Systems the cards are the page's first section */

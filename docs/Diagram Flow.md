@@ -19,10 +19,10 @@ What runs where and what talks to what.
 │  /your-systems your      │        │  /requests    requests           │        │ (started outside it)     │
 │                systems   │        │  /your-systems demo list         │        └──────────────────────────┘
 │                          │        │  /lang        language cookie    │
-│ Top bar Menu: Requests,  │        │                                  │
-│  Your Systems,           │        │ APScheduler (in-process):        │
-│  Favorites, How to build │        │  health checks every 60 min      │
-│  (favorites in browser)  │        │                                  │
+│ Sidebar: Dashboard,      │        │                                  │
+│  Favorites, Requests,    │        │ APScheduler (in-process):        │
+│  Your Systems, How to    │        │  health checks every 60 min      │
+│  build (stars in browser)│        │                                  │
 │                          │        │ Settings: config.ini + .env      │
 │ Reloads every 60 s       │        └────────────────┬─────────────────┘
 └──────────────────────────┘                         │
@@ -145,38 +145,43 @@ How `/requests` decides whose requests to show, and whose turn each one is. The 
                                     └──────────────────────────────────────┘
 ```
 
-## 5. The Menu, on every page
+## 5. The sidebar, on every page
 
-Where the top bar's Menu leads, where its number comes from, and where the Your Systems page gets its list.
+Where the sidebar's links lead, where its number comes from, where the Your Systems page gets its list, and how it folds.
 
 ```text
 ┌────────────────────────────────┐        ┌──────────────────────────────────────┐
 │ base.html (every page)         │───────▶│ app.py                               │
-│ the top bar's Menu             │ calls  │                                      │
+│ <aside id="side"> on the left  │ calls  │                                      │
 │                                │◀───────│ requests_needing_you()               │
-│ <details id="main-menu">       │  data  │  cookies req_dept / req_name ->      │
-│  opens without a script;       │        │  count of flag 'need'                │
-│  closes on a pick, a click     │        │  -> the red number on item 1         │
-│  outside, or Esc               │        │                                      │
-│                                │        │ your_systems(), for the              │
-│ 1. Requests related to you     │        │ /your-systems page (item 2):         │
-│    -> /requests                │        │  [your_systems] slugs in             │
-│ 2. Your Systems                │        │  config.ini -> card rows from        │
-│    -> /your-systems            │        │  data.db, in that order              │
-│ 3. Favorites -> /?fav=1        │        │  (DEMO; later: ask AD instead)       │
-│ 4. How to build                │        └──────────────────────────────────────┘
-│    -> /new-system              │
-└───────────────┬────────────────┘
-                │ item 3 (dashboard)
-                ▼
-┌────────────────────────────────┐
-│ static/dashboard.js            │
-│                                │
-│ #fav-toggle: switch the        │
-│ Favorites view in place        │
-│ (stars in localStorage),       │
-│ light the Menu button          │
-└────────────────────────────────┘
+│ Apps                           │  data  │  cookies req_dept / req_name ->      │
+│  1. Dashboard -> /             │        │  count of flag 'need'                │
+│  2. Favorites -> /?fav=1       │        │  -> the red number on item 3         │
+│ For you                        │        │                                      │
+│  3. Requests related to you    │        │ your_systems(), for the              │
+│     -> /requests               │        │ /your-systems page (item 4):         │
+│  4. Your Systems               │        │  [your_systems] slugs in             │
+│     -> /your-systems           │        │  config.ini -> card rows from        │
+│ Guide                          │        │  data.db, in that order              │
+│  5. How to build               │        │  (DEMO; later: ask AD instead)       │
+│     -> /new-system             │        └──────────────────────────────────────┘
+│ then the language picker and   │
+│ the signed-in name (mockup)    │
+└───────┬────────────────┬───────┘
+        │ its button     │ item 2 (on the dashboard)
+        ▼                ▼
+┌────────────────────┐  ┌────────────────────────────────┐
+│ base.html script   │  │ static/dashboard.js            │
+│                    │  │                                │
+│ desktop: fold to   │  │ #fav-toggle: switch the        │
+│ icons and back,    │  │ Favorites view in place        │
+│ kept in local-     │  │ (stars in localStorage),       │
+│ Storage            │  │ light Favorites, not           │
+│ <= 900px: open as  │  │ Dashboard                      │
+│ a drawer; closes   │  └────────────────────────────────┘
+│ on Esc, the dim    │
+│ page or a pick     │
+└────────────────────┘
 ```
 
 ## 6. Startup

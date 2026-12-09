@@ -1,0 +1,232 @@
+/* Link Watch (HI-Tech Apparel) - the menu: a sidebar on the left, laid out
+   as on the Team Task Tracker. Wide on a desktop; its button folds it to an
+   icon rail (remembered in this browser: html.side-closed). 900px and
+   narrower it is a drawer behind a slim top bar (html.side-open). The
+   script is at the end of templates/base.html. Tokens in tokens.css. */
+
+:root { --side-w: 260px; --side-rail: 64px; }
+
+.shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  transition: grid-template-columns var(--m-out) var(--m-ease);
+}
+.main { display: flex; flex-direction: column; min-width: 0; }
+
+/* ---- the sidebar ------------------------------------------------------ */
+.side {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+.side::before {                       /* the brand's orange-to-red, on top */
+  content: "";
+  flex: none;
+  height: 3px;
+  background: var(--brand-grad);
+}
+
+/* the icons: drawn lines in the text colour */
+.side-toggle svg, .side-nav svg, .lang-form > svg {
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s4) var(--s3) var(--s3);
+}
+.side-toggle {
+  flex: none;
+  display: grid; place-items: center;
+  width: 36px; height: 36px;
+  padding: 0;
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease);
+}
+.side-toggle:hover { background: var(--sunk); color: var(--ink); transition-duration: var(--m-in); }
+
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0;
+         color: var(--ink); text-decoration: none; }
+.brand-mark { display: block; flex: none; }
+.brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.brand-name { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; white-space: nowrap; }
+.brand-sub { font: 500 12px var(--mono); color: var(--muted); }
+
+/* the links, in sections with a small grey name over each */
+.side-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2) var(--s3) var(--s4);
+}
+.side-label {
+  margin: var(--s4) 0 var(--s1);
+  padding: 0 var(--s3);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.side-label:first-child { margin-top: 0; }
+.side-nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--r-lg);
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease);
+}
+.side-nav a > svg { flex: none; color: var(--muted); }
+.side-nav a:hover { background: var(--sunk); color: var(--ink); transition-duration: var(--m-in); }
+.side-nav a.active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent-mark);
+  font-weight: 600;
+}
+.side-nav a.active > svg { color: var(--accent-mark); }
+#fav-toggle.active svg { fill: currentColor; }
+.menu-text { flex: 1; min-width: 0; }
+
+/* the count of requests waiting on you, and of starred apps */
+.menu-badge {
+  flex: none;
+  min-width: 20px;
+  padding: 1px 6px;
+  font: 600 12px var(--mono);
+  text-align: center;
+  color: var(--brand-ink);
+  background: var(--bad);
+  border-radius: var(--r-pill);
+}
+.menu-badge-quiet { background: var(--sunk); color: var(--ink-2); }
+
+/* the foot: the language, then who is signed in */
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.lang-form { position: relative; display: flex; align-items: center; }
+.lang-form > svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.lang-form select {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 36px;
+  font: 500 14px var(--sans);
+  color: var(--ink);
+  background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236E655E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  appearance: none;
+  cursor: pointer;
+  transition: border-color var(--m-in) var(--m-ease);
+}
+.lang-form select:hover { border-color: var(--muted); }
+.lang-form option { color: var(--ink); background: var(--panel); }
+
+/* who is signed in: a mockup name for now (config.ini [user]) */
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.nav-user-badge {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  color: var(--brand-ink);
+  background: var(--brand-grad);
+  font: 600 12px var(--mono);
+  letter-spacing: 0.02em;
+}
+.nav-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* only on a phone or tablet */
+.mobile-bar { display: none; }
+
+/* ---- a desktop, folded: icons only ------------------------------------ */
+/* The names stay for screen readers (and as each link's tooltip); a line
+   takes the place of each section's name. */
+@media (min-width: 901px) {
+  .side-closed .shell { grid-template-columns: var(--side-rail) minmax(0, 1fr); }
+  .side-closed .side-head { justify-content: center; padding-inline: 0; }
+  .side-closed .side-head .brand { display: none; }
+  .side-closed .side-nav { padding-inline: 10px; }
+  .side-closed .side-label { height: 1px; margin: var(--s2) 6px; padding: 0;
+                             overflow: hidden; color: transparent; background: var(--line); }
+  .side-closed .side-label:first-child { display: none; }
+  .side-closed .side-nav a { justify-content: center; padding-inline: 0; }
+  .side-closed .menu-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
+                            clip: rect(0 0 0 0); white-space: nowrap; }
+  .side-closed .menu-badge { position: absolute; top: 2px; right: 4px;
+                             min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+  .side-closed .menu-badge-quiet { display: none; }
+  .side-closed .side-foot { align-items: center; padding-inline: 0; }
+  /* the picker shrinks to its globe; the open list still names each language */
+  .side-closed .lang-form select { width: 40px; padding: 0; color: transparent; background-image: none; }
+  .side-closed .nav-user-name { display: none; }
+}
+
+/* ---- a phone or tablet: a drawer -------------------------------------- */
+@media (max-width: 900px) {
+  html { scroll-padding-top: 56px; }   /* a jump stops below the top bar */
+  .shell { display: block; }
+  .side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(300px, 86vw);
+    height: auto;
+    box-shadow: var(--shadow-2);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--m-out) var(--m-ease), visibility 0s linear var(--m-out);
+  }
+  .side-open .side { transform: none; visibility: visible;
+                     transition: transform var(--m-out) var(--m-ease); }
+  .side-scrim { position: fixed; inset: 0; z-index: 55; background: rgba(31, 26, 23, 0.45); }
+  html.side-open { overflow: hidden; }
+
+  .mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    height: 56px;
+    padding: 3px var(--gut) 0 calc(var(--gut) - 6px);
+    background: var(--brand-grad) top / 100% 3px no-repeat, var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+}

@@ -52,21 +52,21 @@ def test_your_name_adds_requests_you_raised_in_other_departments():
     assert any(t["dept"] == "hr" for t in mine)
 
 
-# --------------------------------------------------------- the top bar
+# --------------------------------------------------------- the sidebar
 
-def test_the_button_sits_in_the_top_bar_on_every_page(client):
+def test_the_link_sits_in_the_sidebar_on_every_page(client):
     for url in ("/", "/new-system", "/requests", "/go/no-such-link"):
         page = client.get(url).get_data(as_text=True)
-        bar = page[page.index('class="topbar"'):page.index("</header>")]
+        side = page[page.index('<aside class="side"'):page.index("</aside>")]
 
-        assert 'href="/requests"' in bar
-        assert "Requests related to you" in bar
+        assert 'href="/requests"' in side
+        assert "Requests related to you" in side
 
 
 def request_button(client):
-    bar = client.get("/").get_data(as_text=True).split("</header>")[0]
-    start = bar.index('href="/requests"')
-    return bar[start:bar.index("</a>", start)]
+    side = client.get("/").get_data(as_text=True).split("</aside>")[0]
+    start = side.index('href="/requests"')
+    return side[start:side.index("</a>", start)]
 
 
 def test_the_badge_counts_what_waits_on_you(client):

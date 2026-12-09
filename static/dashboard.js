@@ -7,28 +7,6 @@
     return text.replace(/\{(\w+)\}/g, function (m, k) { return k in values ? values[k] : m; });
   }
 
-  // ---- opening a group keeps your place on the page ---------------------
-  // A group box is a plain link (?group=...), so the page reloads and would
-  // land back at the top. Remember how far down it was and return there.
-  var SCROLL_KEY = 'hta-link-watch-scroll';
-  try {
-    var kept = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null');
-    sessionStorage.removeItem(SCROLL_KEY);
-    if (kept && kept.to === location.pathname + location.search) {
-      window.scrollTo(0, kept.y);
-    }
-  } catch (e) {}
-  document.addEventListener('click', function (e) {
-    var box = e.target.closest('.group-box');
-    // a new tab (Ctrl / middle click) leaves this page where it is anyway
-    if (!box || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    var to = new URL(box.href, location.href);
-    try {
-      sessionStorage.setItem(SCROLL_KEY, JSON.stringify(
-        { to: to.pathname + to.search, y: window.scrollY }));
-    } catch (e2) {}
-  });
-
   // ---- search, the four filters and favorites (links view only) -------
   var search = document.getElementById('app-search');
   var results = document.getElementById('app-results');
@@ -98,10 +76,15 @@
       : (words.length ? fill(T.noMatch, { q: q }) : T.noFilterMatch);
     if (onDashboard) {
       favBtn.classList.toggle('active', favMode);
-      favBtn.setAttribute('aria-pressed', favMode);
-      // Favorites lives in the top bar's Menu: light the Menu button too
-      var menuBtn = document.querySelector('#main-menu summary');
-      if (menuBtn) menuBtn.classList.toggle('active', favMode);
+      if (favMode) favBtn.setAttribute('aria-current', 'page');
+      else favBtn.removeAttribute('aria-current');
+      // the sidebar: Favorites is lit in its view, Dashboard otherwise
+      var dashLink = document.querySelector('.side-nav a[data-nav="dashboard"]');
+      if (dashLink) {
+        dashLink.classList.toggle('active', !favMode);
+        if (favMode) dashLink.removeAttribute('aria-current');
+        else dashLink.setAttribute('aria-current', 'page');
+      }
     }
 
     // say what is filtered, with one button to clear it all
@@ -171,6 +154,63 @@
       paintStars();
       if (search && results) apply();
     });
+  }
+
+  // ---- a group's apps in a pop-up (dashboard only) ---------------------
+  // A group box is a link to ?group=...; here it opens the dialog instead,
+  // filled with copies of that group's cards from the results grid, with
+  // no reload. The group stays in the URL so the minute reload (and a
+  // shared link) opens it again. A new tab (Ctrl / middle click) still
+  // follows the link.
+  var dialog = document.getElementById('group-dialog');
+  if (dialog && results) {
+    var dlgTitle = document.getElementById('group-dialog-title');
+    var dlgApps = document.getElementById('group-dialog-apps');
+    var opener = null;                       // the box focus returns to
+    var boxFor = function (name) {
+      return Array.prototype.find.call(document.querySelectorAll('.group-box'),
+        function (b) { return b.dataset.group === name; }) || null;
+    };
+    var groupInUrl = function (name) {
+      if (name) params.set('group', name); else params.delete('group');
+      var qs = params.toString();
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    };
+    var show = function (name) {
+      groupInUrl(name);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    };
+
+    document.addEventListener('click', function (e) {
+      var box = e.target.closest('.group-box');
+      if (!box || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      opener = box;
+      dlgTitle.textContent = box.dataset.label;
+      dlgApps.textContent = '';
+      results.querySelectorAll('.app').forEach(function (t) {
+        if (t.dataset.group !== box.dataset.group) return;
+        var copy = t.cloneNode(true);
+        copy.hidden = false;                 // the results grid may hide it
+        dlgApps.appendChild(copy);
+      });
+      show(box.dataset.group);
+    });
+    // a click on the dim backdrop lands on the dialog itself, not its body
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', function () {
+      groupInUrl('');
+      if (opener) opener.focus();
+    });
+
+    // ?group=... : the server filled it already. Not while a search or a
+    // filter hides the group boxes - the pop-up belongs to them.
+    var preset = dialog.dataset.open;
+    if (preset && !document.documentElement.classList.contains('is-filtering')) {
+      opener = boxFor(preset);
+      show(preset);
+    }
   }
 
   // Reload every minute for fresh status, but never while someone is

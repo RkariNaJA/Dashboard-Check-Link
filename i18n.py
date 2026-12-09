@@ -136,11 +136,13 @@ TEXT = {
     "Clear filters": ("ล้างตัวกรอง", "Xóa bộ lọc", "清除筛选"),
     "Filtered by:": ("กรองด้วย:", "Đang lọc theo:", "当前筛选："),
     "Groups": ("กลุ่ม", "Nhóm", "分组"),
-    "click again to close": ("คลิกอีกครั้งเพื่อปิด", "nhấp lần nữa để đóng", "再次点击可关闭"),
+    "Close": ("ปิด", "Đóng", "关闭"),
     "click a group to see its apps": ("คลิกกลุ่มเพื่อดูระบบในกลุ่ม", "nhấp vào một nhóm để xem ứng dụng", "点击分组查看其中的应用"),
     "App groups": ("กลุ่มระบบ", "Nhóm ứng dụng", "应用分组"),
     "{n} online": ("{n} ออนไลน์", "{n} trực tuyến", "{n} 在线"),
     "{n} down": ("ล่ม {n}", "{n} ngừng", "{n} 宕机"),
+    "{n} not checked": ("ยังไม่ได้ตรวจ {n}", "{n} chưa kiểm tra", "{n} 个未检查"),
+    "Not checked yet": ("ยังไม่ได้ตรวจ", "Chưa kiểm tra", "尚未检查"),
     "{n} app": ("{n} ระบบ", "{n} ứng dụng", "{n} 个应用"),
     "{n} apps": ("{n} ระบบ", "{n} ứng dụng", "{n} 个应用"),
     "down first": ("ระบบที่ล่มขึ้นก่อน", "ứng dụng ngừng hiển thị trước", "宕机的排在前面"),
@@ -167,6 +169,9 @@ TEXT = {
 
     # ---- How a new system gets built (wording from the Digital Hub)
     "Menu": ("เมนู", "Menu", "菜单"),
+    "Apps": ("ระบบ", "Ứng dụng", "应用"),             # the sidebar's sections
+    "For you": ("สำหรับคุณ", "Dành cho bạn", "与您相关"),
+    "Guide": ("คู่มือ", "Hướng dẫn", "指南"),
     "Signed in as {name}": ("เข้าสู่ระบบในชื่อ {name}", "Đã đăng nhập: {name}", "当前用户：{name}"),
     "Your Systems": ("ระบบของคุณ", "Hệ thống của bạn", "您的系统"),
     "A demo list for now, the same for everyone. Later it will come from your AD account.": (

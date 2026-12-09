@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='components.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='filters.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='sidebar.css') }}">
+{# The sidebar folded to its icon rail is remembered in this browser: set
+   it before the first paint, so a reload does not flash it open. #}
+<script>try { if (localStorage.getItem('hta-link-watch-side') === 'closed') document.documentElement.classList.add('side-closed'); } catch (e) {}</script>
 <script>
 /* Favorites are kept in this browser, not on the server: there is no
    login, so each person's PC remembers its own starred apps by link id. */
@@ -40,128 +44,200 @@ window.LW = (function () {
 {% block head %}{% endblock %}
 </head>
 <body>
-<div class="band">
-  <header class="topbar">
-    <div class="wrap">
+{# HI-Tech Apparel monogram: HT in white on the brand orange-to-red, as in
+   the tab icon. `gid` keeps each copy's gradient id unique on the page.
+   Swap in the official logo file here when one is available. #}
+{% macro brand_mark(gid) -%}
+<svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+  <defs>
+    <linearGradient id="{{ gid }}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EA5B0C"/><stop offset="1" stop-color="#CE1F1F"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="url(#{{ gid }})"/>
+  <text x="16" y="21.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="14" font-weight="800" letter-spacing="-0.5" fill="#FFFFFF">HT</text>
+</svg>
+{%- endmacro %}
+{% set side_icon %}<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+  <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>{% endset %}
+{% set waiting = requests_needing_you() %}
+{% set fav_view = request.endpoint == 'dashboard' and request.args.get('fav') == '1' %}
+{# One sidebar link; the page it leads to lights it (aria-current too). #}
+{% macro item(href, active, id='', nav='') -%}
+<a href="{{ href }}"{% if id %} id="{{ id }}"{% endif %}{% if nav %} data-nav="{{ nav }}"{% endif %} class="{{ 'active' if active }}"
+   {%- if active %} aria-current="page"{% endif %}>{{ caller() }}</a>
+{%- endmacro %}
+<div class="shell">
+  {# The menu: a sidebar on the left, as on the Team Task Tracker. Its
+     button folds it to an icon rail (remembered in this browser); on a
+     phone or tablet it is a drawer that the top bar's button opens. #}
+  <aside class="side" id="side" aria-label="{{ _('Menu') }}">
+    <div class="side-head">
+      <button type="button" class="side-toggle" data-side-toggle aria-controls="side"
+              aria-expanded="true" aria-label="{{ _('Menu') }}" title="{{ _('Menu') }}">{{ side_icon }}</button>
       <a class="brand" href="{{ url_for('dashboard') }}">
-        {# HI-Tech Apparel monogram: a white plate with HT in the brand
-           orange-to-red, sitting on the brand bar. The tab icon is its reverse.
-           Swap in the official logo file here when one is available. #}
-        <svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-          <defs>
-            <linearGradient id="brand-g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#EA5B0C"/><stop offset="1" stop-color="#CE1F1F"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="7" fill="#FFFFFF"/>
-          <text x="16" y="21.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
-                font-size="14" font-weight="800" letter-spacing="-0.5" fill="url(#brand-g)">HT</text>
-        </svg>
-        <span class="brand-name">HI-Tech Apparel</span>
-        <span class="brand-sub">Link Watch</span>
-      </a>
-      <nav class="nav">
-        <a href="{{ url_for('dashboard') }}"
-           class="{{ 'active' if request.endpoint == 'dashboard' }}">{{ _('Dashboard') }}</a>
-        {# Menu: Requests related to you, Your Systems, Favorites and How to
-           build in one place. <details> opens and closes without any script. The count
-           of requests waiting on this person is on its item inside. #}
-        {% set waiting = requests_needing_you() %}
-        {% set fav_view = request.endpoint == 'dashboard' and request.args.get('fav') == '1' %}
-        <details class="nav-menu" id="main-menu">
-          <summary class="{{ 'active' if request.endpoint in ('requests_page', 'your_systems_page', 'new_system') or fav_view }}">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-            {{ _('Menu') }}
-            <svg class="chev" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          </summary>
-          <div class="nav-menu-list">
-            {# Mock data for now; later the Task Tracker. #}
-            <a href="{{ url_for('requests_page') }}" class="{{ 'active' if request.endpoint == 'requests_page' }}">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 4h6v3H9z"/><path d="M15 5.5h2.5A1.5 1.5 0 0 1 19 7v12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V7a1.5 1.5 0 0 1 1.5-1.5H9"/>
-                <path d="M9 12.5l2 2 4-4"/></svg>
-              <span class="menu-text">{{ _('Requests related to you') }}</span>
-              {%- if waiting %}<span class="menu-badge">{{ waiting }}</span>{% endif %}</a>
-            {# Its own page; a demo list for now ([your_systems] in
-               config.ini), later from the person's AD account. #}
-            <a href="{{ url_for('your_systems_page') }}" class="{{ 'active' if request.endpoint == 'your_systems_page' }}">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
-                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
-              <span class="menu-text">{{ _('Your Systems') }}</span></a>
-            {# Shows only the apps this person starred. On the dashboard the
-               page script switches the view in place; elsewhere it is a
-               plain link. #}
-            <a href="/?fav=1" id="fav-toggle" class="{{ 'active' if fav_view }}">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z"/></svg>
-              <span class="menu-text">{{ _('Favorites') }}</span>
-              <span class="menu-badge menu-badge-quiet" data-fav-count hidden></span></a>
-            {# How a new system gets built, copied from the Digital Hub #}
-            <a href="{{ url_for('new_system') }}" title="{{ _('How a new system gets built') }}"
-               class="{{ 'active' if request.endpoint == 'new_system' }}">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3.5" y="4" width="6" height="5" rx="1.2"/><rect x="14.5" y="15" width="6" height="5" rx="1.2"/>
-                <path d="M9.5 6.5h3.5a2.5 2.5 0 0 1 2.5 2.5v6"/></svg>
-              <span class="menu-text">{{ _('How to build') }}</span></a>
-          </div>
-        </details>
-        {# The language picker. A plain GET form, so it works without the
-           script too; /lang stores the choice in a cookie and comes back. #}
-        <form class="lang-form" action="{{ url_for('set_language') }}" method="get">
-          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-          <label class="sr-only" for="lang-pick">{{ _('Language') }}</label>
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z"/></svg>
-          <select id="lang-pick" name="lang" onchange="this.form.submit()">
-            {% for code in langs %}<option value="{{ code }}" lang="{{ code }}"{{ ' selected' if code == lang }}>{{ lang_names[code] }}</option>{% endfor %}
-          </select>
-          <noscript><button class="btn btn-small" type="submit">{{ _('Change') }}</button></noscript>
-        </form>
-        {# Who is signed in, last in the bar, after the language picker. A MOCKUP name for now ([user] mock_name in
-           config.ini); later the login name from the main web. #}
-        {% set user_name = current_user_name() %}
-        {% if user_name %}
-        <span class="nav-user" title="{{ _('Signed in as {name}', name=user_name) }}">
-          <span class="nav-user-badge" aria-hidden="true">{{ initials(user_name) }}</span>
-          <span class="sr-only">{{ _('Signed in as {name}', name=user_name) }}</span>
-          <span class="nav-user-name" aria-hidden="true">{{ user_name }}</span>
+        {{ brand_mark('brand-g') }}
+        <span class="brand-text">
+          <span class="brand-name">HI-Tech Apparel</span>
+          <span class="brand-sub">Link Watch</span>
         </span>
-        {% endif %}
-      </nav>
+      </a>
     </div>
-  </header>
-  {% block band %}{% endblock %}
+    <nav class="side-nav" id="main-menu" aria-label="{{ _('Menu') }}">
+      <p class="side-label">{{ _('Apps') }}</p>
+      {% call item(url_for('dashboard'), request.endpoint == 'dashboard' and not fav_view, nav='dashboard') %}
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/>
+          <rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/></svg>
+        <span class="menu-text">{{ _('Dashboard') }}</span>
+      {%- endcall %}
+      {# Only the apps this person starred. On the dashboard the page script
+         switches the view in place; elsewhere it is a plain link. #}
+      {% call item('/?fav=1', fav_view, id='fav-toggle') %}
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z"/></svg>
+        <span class="menu-text">{{ _('Favorites') }}</span>
+        <span class="menu-badge menu-badge-quiet" data-fav-count hidden></span>
+      {%- endcall %}
+      <p class="side-label">{{ _('For you') }}</p>
+      {# Mock data for now; later the Task Tracker. The count is the
+         requests waiting on this person. #}
+      {% call item(url_for('requests_page'), request.endpoint == 'requests_page') %}
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 4h6v3H9z"/><path d="M15 5.5h2.5A1.5 1.5 0 0 1 19 7v12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V7a1.5 1.5 0 0 1 1.5-1.5H9"/>
+          <path d="M9 12.5l2 2 4-4"/></svg>
+        <span class="menu-text">{{ _('Requests related to you') }}</span>
+        {%- if waiting %}<span class="menu-badge">{{ waiting }}</span>{% endif %}
+      {%- endcall %}
+      {# A demo list for now ([your_systems] in config.ini), later from the
+         person's AD account. #}
+      {% call item(url_for('your_systems_page'), request.endpoint == 'your_systems_page') %}
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+        <span class="menu-text">{{ _('Your Systems') }}</span>
+      {%- endcall %}
+      <p class="side-label">{{ _('Guide') }}</p>
+      {# How a new system gets built, copied from the Digital Hub #}
+      {% call item(url_for('new_system'), request.endpoint == 'new_system') %}
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="4" width="6" height="5" rx="1.2"/><rect x="14.5" y="15" width="6" height="5" rx="1.2"/>
+          <path d="M9.5 6.5h3.5a2.5 2.5 0 0 1 2.5 2.5v6"/></svg>
+        <span class="menu-text">{{ _('How to build') }}</span>
+      {%- endcall %}
+    </nav>
+    <div class="side-foot">
+      {# The language picker. A plain GET form, so it works without the
+         script too; /lang stores the choice in a cookie and comes back. #}
+      <form class="lang-form" action="{{ url_for('set_language') }}" method="get">
+        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+        <label class="sr-only" for="lang-pick">{{ _('Language') }}</label>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z"/></svg>
+        <select id="lang-pick" name="lang" onchange="this.form.submit()" title="{{ _('Language') }}">
+          {% for code in langs %}<option value="{{ code }}" lang="{{ code }}"{{ ' selected' if code == lang }}>{{ lang_names[code] }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-small" type="submit">{{ _('Change') }}</button></noscript>
+      </form>
+      {# Who is signed in, last in the sidebar. A MOCKUP name for now ([user]
+         mock_name in config.ini); later the login name from the main web. #}
+      {% set user_name = current_user_name() %}
+      {% if user_name %}
+      <span class="nav-user" title="{{ _('Signed in as {name}', name=user_name) }}">
+        <span class="nav-user-badge" aria-hidden="true">{{ initials(user_name) }}</span>
+        <span class="sr-only">{{ _('Signed in as {name}', name=user_name) }}</span>
+        <span class="nav-user-name" aria-hidden="true">{{ user_name }}</span>
+      </span>
+      {% endif %}
+    </div>
+  </aside>
+  <div class="side-scrim" hidden></div>
+
+  <div class="main">
+    {# A phone or tablet: the sidebar is a drawer; this bar opens it. #}
+    <header class="mobile-bar">
+      <button type="button" class="side-toggle" data-side-toggle aria-controls="side"
+              aria-expanded="false" aria-label="{{ _('Menu') }}">{{ side_icon }}</button>
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        {{ brand_mark('brand-g-bar') }}
+        <span class="brand-name">HI-Tech Apparel</span>
+      </a>
+    </header>
+
+    <div class="band">
+      {% block band %}{% endblock %}
+    </div>
+
+    <main class="page">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        HI-Tech Apparel &middot; IT &middot; {{ _('clicks are counted by the short /go/ links') }}
+        &middot; {{ _('status from periodic health checks') }} &middot; {{ _('data stays on this server.') }}
+      </div>
+    </footer>
+  </div>
 </div>
 
-<main class="page">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-      <div class="flash flash-{{ category }}">{{ message }}</div>
-    {% endfor %}
-  {% endwith %}
-  {% block content %}{% endblock %}
-</main>
-
-<footer class="footer">
-  <div class="wrap">
-    HI-Tech Apparel &middot; IT &middot; {{ _('clicks are counted by the short /go/ links') }}
-    &middot; {{ _('status from periodic health checks') }} &middot; {{ _('data stays on this server.') }}
-  </div>
-</footer>
-
 <script>LW.paintCount();
-/* The menu closes on a click elsewhere, on Escape, and once something in
-   it has been picked. */
+/* The sidebar's button. On a desktop it folds the sidebar to an icon rail
+   and back, remembered in this browser; folded, each link's name is its
+   tooltip. On a phone or tablet (900px and narrower) it opens the drawer,
+   which closes on the dim page, on Escape and once a link is picked. */
 (function () {
-  var menu = document.getElementById('main-menu');
-  if (!menu) return;
-  document.addEventListener('click', function (e) {
-    if (menu.open && (!menu.contains(e.target) || e.target.closest('.nav-menu-list a'))) menu.open = false;
+  var root = document.documentElement;
+  var side = document.getElementById('side');
+  if (!side) return;
+  var scrim = document.querySelector('.side-scrim');
+  var main = document.querySelector('.main');
+  var toggles = document.querySelectorAll('[data-side-toggle]');
+  var phone = window.matchMedia('(max-width: 900px)');
+  var opener = null;
+
+  function paint() {
+    var open = phone.matches ? root.classList.contains('side-open')
+                             : !root.classList.contains('side-closed');
+    toggles.forEach(function (b) { b.setAttribute('aria-expanded', String(open)); });
+    var rail = !phone.matches && !open;
+    side.querySelectorAll('.side-nav a').forEach(function (a) {
+      if (rail) a.title = a.querySelector('.menu-text').textContent.trim();
+      else a.removeAttribute('title');
+    });
+  }
+  function drawer(open) {
+    if (open === root.classList.contains('side-open')) return;
+    root.classList.toggle('side-open', open);
+    scrim.hidden = !open;
+    main.inert = open;
+    if (open) { opener = document.activeElement; side.querySelector('.side-nav a').focus(); }
+    else if (opener && opener.focus) opener.focus();
+    paint();
+  }
+  toggles.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (phone.matches) { drawer(!root.classList.contains('side-open')); return; }
+      var closed = root.classList.toggle('side-closed');
+      try { localStorage.setItem('hta-link-watch-side', closed ? 'closed' : 'open'); } catch (e) {}
+      paint();
+    });
+  });
+  scrim.addEventListener('click', function () { drawer(false); });
+  side.addEventListener('click', function (e) {
+    if (phone.matches && e.target.closest('.side-nav a')) drawer(false);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    if (e.key === 'Escape' && root.classList.contains('side-open')) drawer(false);
   });
+  phone.addEventListener('change', function () { drawer(false); paint(); });
+  paint();
 })();
 </script>
 </body>

@@ -1,5 +1,5 @@
-/* Link Watch (HI-Tech Apparel) - shell, brand bar, band and controls.
-   Tokens in tokens.css, data display in components.css. */
+/* Link Watch (HI-Tech Apparel) - page, band and controls. The menu is in
+   sidebar.css, tokens in tokens.css, data display in components.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
@@ -59,64 +59,6 @@ a { color: inherit; }
   -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent);
   mask-image: linear-gradient(180deg, #000 35%, transparent);
 }
-
-/* the brand bar: HI-Tech Apparel's orange-to-red, white type on it */
-.topbar {
-  background: var(--brand-grad);
-  color: var(--brand-ink);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
-}
-.topbar .wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--s5);
-  min-height: 64px;
-}
-.topbar :focus-visible { outline-color: var(--brand-ink); }
-
-.brand { display: flex; align-items: center; gap: var(--s3); text-decoration: none; }
-.brand-mark { display: block; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15)); }
-.brand-name {
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  color: var(--brand-ink);
-}
-.brand-sub {
-  font: 500 13px var(--mono);
-  color: rgba(255, 255, 255, 0.88);
-  padding-left: var(--s3);
-  border-left: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.nav { margin-left: auto; display: flex; gap: var(--s5); align-self: stretch; }
-.nav a {
-  display: flex;
-  align-items: center;
-  position: relative;
-  color: rgba(255, 255, 255, 0.86);
-  text-decoration: none;
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: color var(--m-out) var(--m-ease);
-}
-.nav a::after {                       /* the drawn underline */
-  content: "";
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--brand-ink);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform var(--m-out) var(--m-ease);
-}
-.nav a:hover { color: var(--brand-ink); transition-duration: var(--m-in); }
-.nav a:hover::after { transform: scaleX(1); transform-origin: left;
-                      transition-duration: var(--m-in); }
-.nav a.active { color: var(--brand-ink); font-weight: 600; }
-.nav a.active::after { transform: scaleX(1); }
 
 /* --------------------------------------------------- the band headline */
 
@@ -319,24 +261,12 @@ h2 {
   .band-head.has-side .wrap { grid-template-columns: minmax(0, 1fr); align-items: start; }
 }
 @media (max-width: 720px) {
-  .brand-sub { display: none; }
-  .topbar .wrap { gap: var(--s4); min-height: 56px; }
-  .nav { gap: var(--s4); }
-  .nav a { font-size: 14px; }
   .band-head { padding: var(--s5) 0; }
   .band-head .actions .btn, .band-head .actions form { flex: 1; }
   .band-head .actions form .btn { width: 100%; }
   .band-top .actions { width: 100%; }
   .band-top { margin-bottom: calc(var(--s4) - var(--s6)); }
   .page { padding-top: var(--s5); }
-}
-
-@media (max-width: 790px) {
-  /* brand on the first row, the menu on its own row under it - beside
-     the brand and the language picker it no longer fits */
-  .topbar .wrap { flex-wrap: wrap; row-gap: 0; padding-top: var(--s2); min-height: 0; }
-  .brand-name { white-space: nowrap; }
-  .nav { width: 100%; margin-left: 0; min-height: 44px; justify-content: space-between; }
 }
 
 @media (prefers-reduced-motion: reduce) {

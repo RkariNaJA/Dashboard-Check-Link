@@ -136,11 +136,16 @@ def two_groups(temp_db):
 
 
 def tile_names(page):
-    """Names on the group view's app tiles - not the search/favorites
+    """Names on the group pop-up's app tiles - not the search/favorites
     results grid (every app, shown only while searching; see
     test_search_favorites.py)."""
     group_view = page.split('id="app-results"', 1)[0]
     return re.findall(r'class="app-name">([^<]+)<', group_view)
+
+
+def group_dialog(page):
+    """The group pop-up's opening tag."""
+    return re.search(r'<dialog class="group-dialog"[^>]*>', page).group(0)
 
 
 def test_the_landing_page_shows_only_the_group_boxes_in_order(client, temp_db):
@@ -150,14 +155,30 @@ def test_the_landing_page_shows_only_the_group_boxes_in_order(client, temp_db):
 
     assert page.index(">Mer Team<") < page.index(">ETC<")
     assert tile_names(page) == []
+    assert "data-open" not in group_dialog(page)
 
 
-def test_opening_a_group_shows_only_that_groups_apps(client, temp_db):
+def test_each_group_box_links_to_its_group_and_opens_the_pop_up(client, temp_db):
+    two_groups(temp_db)
+
+    page = client.get("/?group=ETC").get_data(as_text=True)
+
+    # the same link whether its group is open or not: the pop-up closes it
+    boxes = re.findall(r'<a class="group-box[^"]*"\s+href="([^"]+)"\s+'
+                       r'data-group="([^"]+)"[^>]*aria-haspopup="dialog"', page)
+    assert boxes == [("/?group=Mer+Team", "Mer Team"), ("/?group=ETC", "ETC")]
+
+
+def test_opening_a_group_fills_the_pop_up_with_only_its_apps(client, temp_db):
     two_groups(temp_db)
 
     page = client.get("/?group=mer team").get_data(as_text=True)
 
     assert tile_names(page) == ["Forming Box"]
+    # named as configured, whatever the case in the URL, so the script
+    # finds the box to return focus to
+    assert 'data-open="Mer Team"' in group_dialog(page)
+    assert '<h2 id="group-dialog-title">Mer Team</h2>' in page
 
 
 def test_an_unknown_group_shows_the_landing_page(client, temp_db):

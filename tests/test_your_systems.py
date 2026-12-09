@@ -91,11 +91,11 @@ def test_nothing_listed_says_so(client, monkeypatch):
 def test_the_menu_links_to_the_page_and_lights_up_there(client):
     def menu(url):
         page = client.get(url).get_data(as_text=True)
-        return page[page.index('id="main-menu"'):page.index("</details>")]
+        return page[page.index('id="main-menu"'):page.index("</nav>", page.index('id="main-menu"'))]
 
     assert 'href="/your-systems"' in menu("/")
     assert 'href="/go/hitech-platform"' not in menu("/")  # no longer a list in the Menu
-    assert '<summary class="active">' in menu("/your-systems")
+    assert not re.search(r'href="/your-systems" class="active"', menu("/"))
     assert re.search(r'href="/your-systems" class="active"', menu("/your-systems"))
 
 

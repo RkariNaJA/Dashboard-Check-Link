@@ -60,13 +60,13 @@ def test_search_words_cover_name_short_name_group_and_type(client):
     assert "hr form hr-form other system system (transaction)" in words  # no group = Other
 
 
-def test_the_favorites_button_sits_in_the_top_bar_on_every_page(client):
+def test_the_favorites_link_sits_in_the_sidebar_on_every_page(client):
     for url in ("/", "/?group=Quality", "/go/no-such-link"):
         page = client.get(url).get_data(as_text=True)
-        topbar = page[page.index('class="topbar"'):page.index("</header>")]
+        side = page[page.index('<aside class="side"'):page.index("</aside>")]
 
-        assert 'id="fav-toggle"' in topbar
-        assert "/?fav=1" in topbar
+        assert 'id="fav-toggle"' in side
+        assert "/?fav=1" in side
 
 
 def test_the_favorites_view_is_marked_active(client):

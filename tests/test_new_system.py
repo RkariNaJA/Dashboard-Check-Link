@@ -17,14 +17,14 @@ def client(temp_db):
     return app_module.app.test_client()
 
 
-def topbar(page):
-    return page[page.index('class="topbar"'):page.index("</header>")]
+def sidebar(page):
+    return page[page.index('<aside class="side"'):page.index("</aside>")]
 
 
 def test_it_sits_in_the_menu_on_every_page(client):
     for url in ("/", "/new-system", "/go/no-such-link"):
-        bar = topbar(client.get(url).get_data(as_text=True))
-        menu = bar[bar.index('id="main-menu"'):bar.index("</details>")]
+        side = sidebar(client.get(url).get_data(as_text=True))
+        menu = side[side.index('id="main-menu"'):side.index("</nav>")]
 
         assert 'href="/new-system"' in menu
         assert "How to build" in menu
@@ -32,8 +32,8 @@ def test_it_sits_in_the_menu_on_every_page(client):
 
 def test_its_menu_item_is_marked_active_only_on_its_page(client):
     def active_link(url):
-        bar = topbar(client.get(url).get_data(as_text=True))
-        return bar[bar.index('href="/new-system"'):].split(">", 1)[0]
+        side = sidebar(client.get(url).get_data(as_text=True))
+        return side[side.index('href="/new-system"'):].split(">", 1)[0]
 
     assert "active" in active_link("/new-system")
     assert "active" not in active_link("/")

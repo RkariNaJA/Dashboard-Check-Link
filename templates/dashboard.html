@@ -19,7 +19,7 @@
   <div class="wrap">
     {# The page only shows; health checks run on their own timer. #}
     <div class="band-top">
-      <p class="eyebrow"><span class="dot"></span>{{ _('Live') }} &middot; {{ _('refreshes every minute') }}
+      <p class="eyebrow"><span class="dot"></span>{{ _('Live') }} &middot; {{ _('refreshes every hour') }}
         {%- if ns.last %} &middot; {{ _('last check {time}', time=ns.last[11:16]) }}{% endif %}</p>
     </div>
     <div>
@@ -109,45 +109,91 @@
 
 <div class="group-view">
 {# The page lands on one box per group, in [dashboard] group_order.
-   Clicking one opens its app tiles below (?group=...); clicking it again
-   closes them. A group with a down app is lit red even while closed. #}
+   Clicking one opens its app tiles in a pop-up (the dialog below); the
+   page script fills it from the results grid without a reload and keeps
+   ?group=... in the URL, so the minute reload opens it again. A group
+   with a down app is lit red even while closed. #}
 <div class="table-head">
   <h2>{{ _('Groups') }}</h2>
-  <span class="count-note">{{ _('click again to close') if open_group else _('click a group to see its apps') }}</span>
+  <span class="count-note">{{ _('click a group to see its apps') }}</span>
 </div>
+{# One line icon per Hub area (24px grid, drawn in CSS stroke); a group
+   typed on Manage that is not an area gets the folder. #}
+{% set area_icons = {
+  'Core systems': '<rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M7.5 7.25h2M7.5 16.75h2"/>',
+  'Requests and support': '<path d="M6.5 4.5h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H11l-4.5 4v-4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M8.5 9h7M8.5 12h4.5"/>',
+  'Quality': '<path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
+  'Production floor': '<path d="M4 20V11l5 3v-3l5 3v-3l5 3V5h1.5v15z"/><path d="M3 20h18"/>',
+  'Planning, orders and shipment': '<path d="M3.5 6.5h10v10h-10z"/><path d="M13.5 10h4l3 3.5v3h-7"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  'Materials and warehouse': '<path d="M12 3.5l8 4v9l-8 4-8-4v-9z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/>',
+  'Machines and equipment': '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  'People and skills': '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.6-3 2.8-5 5.5-5s4.9 2 5.5 5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.5 14.6c2.4-.2 4.4 1.5 5 4.4"/>',
+  'Workplace and general affairs': '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/>',
+  'Engineering and improvement': '<path d="M4 17l5.5-5.5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
+} %}
+{% set folder_icon = '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>' %}
 <nav class="groups" aria-label="{{ _('App groups') }}">
   {% for grp in groups %}
-  {% set is_open = open_group and open_group.name == grp.name %}
-  <a class="group-box{{ ' is-down' if grp.down }}{{ ' is-up' if not grp.down and grp.active and grp.online == grp.active }}{{ ' is-open' if is_open }}"
-     href="{{ url_for('dashboard') if is_open else url_for('dashboard', group=grp.name) }}"
-     {%- if is_open %} aria-current="true"{% endif %}>
+  {# White while all is well; the status is a pill in words (the same pills
+     as the app cards), and only a down app turns the box red.
+     "Not checked" = no link yet, switched off, or no result yet. #}
+  {% set n_apps = grp.rows | length %}
+  {% set unchecked = n_apps - grp.online - grp.down %}
+  <a class="group-box{{ ' is-down' if grp.down }}"
+     href="{{ url_for('dashboard', group=grp.name) }}"
+     data-group="{{ grp.name }}" data-label="{{ group_label(grp.name) }}" aria-haspopup="dialog">
     <span class="group-top">
-      <span class="group-name">{{ group_label(grp.name) }}</span>
-      <span class="group-chev" aria-hidden="true">{{ '&minus;' | safe if is_open else '+' }}</span>
+      <span class="group-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{{ area_icons.get(grp.name, folder_icon) | safe }}</svg></span>
+      <span class="group-title">
+        <span class="group-name">{{ group_label(grp.name) }}</span>
+        <span class="group-meta">
+          {%- set show_unchecked = unchecked and (grp.online or grp.down) %}
+          <span>{{ _('{n} app', n=1) if n_apps == 1 else _('{n} apps', n=n_apps) }}{{ ' ·' if show_unchecked }}</span>
+          {%- if show_unchecked %} <span>{{ _('{n} not checked', n=unchecked) }}</span>{% endif -%}
+        </span>
+      </span>
     </span>
-    <span class="group-figs">
-      <span class="group-num">{{ grp.online }}<small>/ {{ _('{n} online', n=grp.active) }}</small></span>
-      {% if grp.down %}<span class="status status-bad"><span class="dot"></span>{{ _('{n} down', n=grp.down) }}</span>{% endif %}
+    <span class="group-foot">
+      {% if grp.down %}
+      <span class="status status-bad"><span class="dot"></span>{{ _('{n} down', n=grp.down) }}{% if grp.online %} &middot; {{ _('{n} online', n=grp.online) }}{% endif %}</span>
+      {% elif grp.online %}
+      <span class="status status-ok"><span class="dot"></span>{{ _('{n} online', n=grp.online) }}</span>
+      {% else %}
+      <span class="status status-off"><span class="dot"></span>{{ _('Not checked yet') }}</span>
+      {% endif %}
+      <svg class="group-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
     </span>
-    <span class="fleet group-fleet" aria-hidden="true">
-      {%- for r in grp.rows %}<span class="{{ 'is-ok' if r.link.enabled and r.check and r.check.ok else ('is-bad' if r.link.enabled and r.check) }}" title="{{ r.link.name }}"></span>{% endfor -%}
-    </span>
-    <span class="group-count">{{ _('{n} app', n=1) if grp.rows | length == 1 else _('{n} apps', n=grp.rows | length) }}</span>
   </a>
   {% endfor %}
 </nav>
 
-{% if open_group %}
-<section class="app-group" aria-labelledby="open-group">
-  <div class="table-head">
-    <h2 id="open-group">{{ group_label(open_group.name) }}</h2>
-    <span class="count-note">{{ _('down first') }} &middot; {{ _('clicks counted at /go/') }}</span>
+{# One pop-up for every group. With ?group=... the server fills it and puts
+   the group's name in data-open, and the page script opens it on load. A click on a box
+   refills it from the results grid. Esc, the x or a click outside closes it. #}
+<dialog class="group-dialog" id="group-dialog" aria-labelledby="group-dialog-title"
+        {%- if open_group %} data-open="{{ open_group.name }}"{% endif %}>
+  <div class="group-dialog-body">
+    <div class="table-head">
+      <h2 id="group-dialog-title">{{ group_label(open_group.name) if open_group }}</h2>
+      <span class="count-note">{{ _('down first') }} &middot; {{ _('clicks counted at /go/') }}</span>
+      <form method="dialog">
+        <button type="submit" class="group-dialog-close" autofocus
+                aria-label="{{ _('Close') }}" title="{{ _('Close') }}">&times;</button>
+      </form>
+    </div>
+    <div class="apps" id="group-dialog-apps">
+      {%- if open_group %}{% for r in open_group.rows %}{{ tile(r, open_group.name) }}{% endfor %}{% endif -%}
+    </div>
   </div>
-  <div class="apps">
-    {% for r in open_group.rows %}{{ tile(r, open_group.name) }}{% endfor %}
-  </div>
-</section>
-{% endif %}
+</dialog>
+{# Without the page script, an open group shows in place under the boxes. #}
+<noscript><style>
+  .group-dialog[data-open] { display: block; position: static; margin-top: var(--s7);
+    width: auto; max-width: none; max-height: none; border: 0; padding: 0; background: none; box-shadow: none; }
+  .group-dialog .table-head { position: static; padding: 0; background: none; border: 0; }
+  .group-dialog .apps { padding: 0; }
+  .group-dialog-close { display: none; }
+</style></noscript>
 </div>
 
 {# Every app once, in group order: what search, the filters and Favorites pick from. #}

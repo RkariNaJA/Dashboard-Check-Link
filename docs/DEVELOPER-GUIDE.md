@@ -1,6 +1,6 @@
 # Link Watch — Setup & Developer Guide
 
-> The full guide: how to run it, add and edit systems, the Menu and its
+> The full guide: how to run it, add and edit systems, the sidebar and its
 > pages, change the port, deploy to the server, every setting in
 > `config.ini`, how it works inside, and troubleshooting. For a short
 > overview of what the project is, see the **[README](../README.md)**.
@@ -8,11 +8,10 @@
 A small, view-only web dashboard for the IT team. It lists **Hi-Tech
 Apparel's systems** the way the Hi-Tech Digital Hub does, shows whether each
 one with a link is **online or down**, and hands out **short links** that
-count every visit. A **Menu** at the top right holds **Requests related to
-you** (Task Tracker requests, mock data for now), **Your Systems**,
-**Favorites** and **How to build**, which explains how a new system gets
-made. It
-reads in Thai, English, Vietnamese or Chinese.
+count every visit. A **sidebar** on the left holds the **Dashboard**,
+**Favorites**, **Requests related to you** (Task Tracker requests, mock data
+for now), **Your Systems** and **How to build**, which explains how a new
+system gets made. It reads in Thai, English, Vietnamese or Chinese.
 
 Built with Python (Flask) + SQLite. Everything runs and stays on your own
 server — no internet needed, nothing leaves your network.
@@ -164,10 +163,24 @@ then how many apps are online, with a red tag naming each app that is down.
 Beside that are the **health donut** and the **Online** and **Down** figures.
 Only systems with a link are counted.
 
-Below the search bar is **one box per area**. A box with a down app is lit
-red even while it is closed. Click a box to open its cards underneath; the
-page stays where it was instead of jumping to the top. Click it again to
-close it. Down apps come first inside an area.
+Below the search bar is **one box per area**, five to a row on a wide
+screen and two on a laptop. Each box has the area's icon in an orange
+square, its name, how many apps it has and how many of them are *not
+checked* (no link yet, paused, or no result yet), and a status pill at the
+bottom: green *● 9 online*, red *● 1 down · 3 online*, or grey *Not checked
+yet*. Boxes stay white while all is well; a box with a down app gets a red
+edge, border and icon. The icons are set per area name in `area_icons` at
+the top of the boxes in `templates/dashboard.html`; any other group name
+gets a folder. Click a box to open its cards in a **pop-up**
+in the middle of the screen, without reloading the page. Down apps come
+first inside an area. `Esc`, the **×** or a click on the dim page around it
+closes the pop-up, and the page stays where it was. On a phone the pop-up
+fills the screen.
+
+The open area is kept in the address bar (`/?group=Quality`), so the minute
+reload opens it again, and a link to `/?group=Quality` opens straight into
+that area. Ctrl-click a box to open its area in a new tab. Without
+JavaScript the cards show under the boxes instead.
 
 Each card is laid out as on the Digital Hub:
 
@@ -213,9 +226,9 @@ addresses) clicked. Add `WHERE h.day = date('now', 'localtime')` before
   first. **Department** lists all 14 departments, and a system marked *All
   departments* matches every one, as on the Hub. A filter that is set is
   outlined in orange.
-- **Favorites** — tap the **☆** on a card (it turns orange), then open
-  **Menu → Favorites** at the top right to see only your starred apps.
-  Pick it again to go back to the areas.
+- **Favorites** — tap the **☆** on a card (it turns orange), in an area's
+  pop-up or in the results, then pick **Favorites** in the sidebar to see
+  only your starred apps. Pick it again to go back to the areas.
 
 Search, filters and Favorites combine: *Report* + *Quality* + `needle` shows
 the quality reports that mention needles. While any of them is on, a
@@ -233,28 +246,40 @@ clearing the browser's site data removes them. They are stored under the
 `localStorage` key `hta-link-watch-favorites` as a list of link ids, and a
 deleted link's star is forgotten the next time the dashboard loads.
 
-### The top bar: Dashboard, Menu, your name
+### The sidebar: the menu, the language, your name
 
-The orange bar holds **Dashboard**, the **Menu**, the language picker and
-the **signed-in name**, in that order. The Menu opens a small panel with:
+Every page has a **sidebar on the left**, laid out like the Team Task
+Tracker's: the **HT** logo and *HI-Tech Apparel · Link Watch* at the top,
+the menu in three sections, then the language picker and the **signed-in
+name** at the bottom. It stays in place while the page scrolls.
 
-| In the Menu | What it does |
-|---|---|
-| **Requests related to you** | Opens `/requests`. The red number is how many requests wait on you (see "Requests related to you") |
-| **Your Systems** | Opens `/your-systems`: the systems you work in, as cards, with search and a Type filter (see "Your Systems") |
-| **Favorites** | Shows only your starred apps: on the dashboard it switches the view in place, from any other page it opens the dashboard's Favorites view. The number is how many you have starred |
-| **How to build** | Opens `/new-system`: how a new system gets built, S0 to S5 (see "How a new system gets built") |
+| Section | Item | What it does |
+|---|---|---|
+| **Apps** | **Dashboard** | Opens `/`, the HI-Tech Digital Hub |
+| | **Favorites** | Shows only your starred apps: on the dashboard it switches the view in place, from any other page it opens the dashboard's Favorites view. The grey number is how many you have starred |
+| **For you** | **Requests related to you** | Opens `/requests`. The red number is how many requests wait on you (see "Requests related to you") |
+| | **Your Systems** | Opens `/your-systems`: the systems you work in, as cards, with search and a Type filter (see "Your Systems") |
+| **Guide** | **How to build** | Opens `/new-system`: how a new system gets built, S0 to S5 (see "How a new system gets built") |
 
-The Menu closes when you pick something, click elsewhere or press `Esc`, and
-it works without JavaScript. The Menu button is filled white while you are
-on the Requests, Your Systems or How to build page, or viewing Favorites. On
-screens 790px wide and below, Dashboard, the Menu and the name move to a
-second row under the brand, and the language picker sits beside the brand.
+The page you are on is filled light orange in the sidebar. On a desktop its
+links work without JavaScript; folding it and the phone drawer need the
+script.
 
-**The signed-in name** comes last, after the language picker: a
-circle with the initials, then the name (on phones, the circle only; the
-full name shows on hover). It is a **MOCKUP for now**: everyone sees the
-one name set in `config.ini`:
+**Folding it.** The button left of the logo folds the sidebar to a narrow
+strip of icons, as on the Task Tracker, and back. Folded, each icon shows its
+name on hover, the red count stays on its icon, the language picker shrinks
+to its globe and the name to its initials. Each browser remembers its own
+choice (the `localStorage` key `hta-link-watch-side`), so a reload keeps it.
+
+**Phones and tablets** (900px wide and below). The sidebar is hidden and a
+slim bar with the menu button and the logo sits at the top of the page. The
+button slides the sidebar in from the left over a dimmed page; it closes
+again on `Esc`, on a tap on the dimmed page, or once you pick something.
+
+**The signed-in name** comes last, under the language picker: a circle with
+the initials, then the name (folded, the circle only; the full name shows on
+hover). It is a **MOCKUP for now**: everyone sees the one name set in
+`config.ini`:
 
 ```ini
 [user]
@@ -265,11 +290,12 @@ Empty hides it. Restart after changing it (`config.ini` is read at start).
 **Later the dashboard will take the login name from the main web.** The
 name comes from one function, `current_user_name()` in `app.py`: when the
 main web passes the signed-in user along (for example in the request it
-forwards), change that function to read it there. The top bar stays as it
+forwards), change that function to read it there. The sidebar stays as it
 is.
 
 ### Language: ไทย, English, Tiếng Việt, 中文
-The picker with the globe icon in the orange bar switches every page. The
+The picker with the globe icon at the bottom of the sidebar switches every
+page. The
 choice is saved in a `lang` cookie for a year, so each browser remembers
 its own. Until someone picks, the browser's own language is used if it is
 one of the four, otherwise English.
@@ -297,7 +323,7 @@ taken from the Hub use the Hub's own translations.
 
 ## Requests related to you
 
-`/requests` (**Menu → Requests related to you**) is the Digital Hub's panel
+`/requests` (**Requests related to you** in the sidebar) is the Digital Hub's panel
 of Task Tracker requests: the ones of your department, or raised by you,
 with whose turn it is.
 
@@ -309,7 +335,7 @@ with whose turn it is.
 **Who "you" are.** Until AD can say who is signed in, the page asks for a
 **Scope of work** (your department; Production until you pick) and,
 optionally, **Your name on requests**. Both are kept in cookies
-(`req_dept`, `req_name`) for a year, so the page and the Menu's count
+(`req_dept`, `req_name`) for a year, so the page and the sidebar's count
 remember them. A request is yours if it belongs to that department, or its
 requester's name contains what you typed.
 
@@ -336,7 +362,7 @@ from `templates/requests.html` and their rows from `i18n.py`.
 
 ## Your Systems
 
-**Menu → Your Systems** opens `/your-systems`, a page of the systems someone
+**Your Systems** in the sidebar opens `/your-systems`, a page of the systems someone
 works in, shown as the dashboard's cards: description, departments, tags,
 the red **Down** header when one is down (down ones first), the star, and
 the Open link through the short link. Above the cards are a **search bar**
@@ -358,12 +384,12 @@ page says *No systems are listed yet*.
 
 **Later it will come from AD.** The list is built by one function,
 `your_systems()` in `app.py`: when AD can say who is signed in, change that
-function to ask AD for that person's systems. The page and the Menu stay as
-they are.
+function to ask AD for that person's systems. The page and the sidebar stay
+as they are.
 
 ## How a new system gets built
 
-**Menu → How to build** opens `/new-system`: the Digital Hub's
+**How to build** in the sidebar opens `/new-system`: the Digital Hub's
 "How a new system gets built", copied over. It shows the six stages S0 to S5
 as a two-lane flow (four steps at the factory on test data, then the central
 team on live data), the gate between each step, the two early exits
@@ -507,9 +533,9 @@ Restart-Service pck-dashboard      # Administrator PowerShell
 > normally no need to run `pip install` again.
 
 > **Copy the whole `static\` folder, not single files.** The styling is
-> split across seven stylesheets (`tokens.css`, `style.css`,
-> `components.css`, `favorites.css`, `filters.css`, `new-system.css`,
-> `requests.css`), the dashboard's script is `dashboard.js`, and the fonts
+> split across eight stylesheets (`tokens.css`, `style.css`,
+> `components.css`, `favorites.css`, `filters.css`, `sidebar.css`,
+> `new-system.css`, `requests.css`), the dashboard's script is `dashboard.js`, and the fonts
 > live in `static\fonts\`. If a stylesheet is missing, the pages still load but
 > lose part of their look. With no `tokens.css` at all, the result is plain
 > black text on white. That is the symptom to look for if the dashboard
@@ -793,7 +819,7 @@ three, a green row on a Vite link still only means "something answered", not
 | `[app] sample_mode` | `true` = create demo links/history **when the database is empty**. Set `false` on the server. Turning it off does not delete demo data already in `data.db` | `false` |
 | `[dashboard] group_order` | The area boxes, top to bottom. Either comma-separated on one line, or **one per line** (needed when a name has a comma, like *Planning, orders and shipment*; indent every line after the first). Areas not listed come after, alphabetically; links with no area go under **Other** | the ten Hub areas |
 | `[your_systems] slugs` | The **Your Systems** page's demo list: short-link names, comma-separated, in the order shown. Later this comes from AD | `hitech-platform, task-tracker` |
-| `[user] mock_name` | The **mockup** name at the top right, the same for everyone; empty hides it. Later the login name comes from the main web | `Chayodom K.` |
+| `[user] mock_name` | The **mockup** name at the bottom of the sidebar, the same for everyone; empty hides it. Later the login name comes from the main web | `Chayodom K.` |
 
 `${NAME}` anywhere in `config.ini` is filled from the local `.env` file
 (kept out of git) when the dashboard starts.
@@ -849,10 +875,10 @@ error code or no answer within 10 seconds.
 No JavaScript frameworks, no internet CDNs, no external services. The web
 pages are plain HTML + CSS, plus one small script, `static/dashboard.js`,
 on every page with cards (the dashboard and Your Systems): search, the
-filters, the stars, keeping your place when an area box opens, and the
-minute reload. The Favorites view and forgetting the stars of deleted links
-happen on the dashboard only, since only it lists every app
-(`templates/base.html` adds a few lines to close the Menu). So everything
+filters, the stars, an area's pop-up, and the minute reload. The Favorites
+view and forgetting the stars of deleted links happen on the dashboard only,
+since only it lists every app (`templates/base.html` adds a few lines to
+fold the sidebar and open it as a drawer on a phone). So everything
 works on a server with **no internet access**. That rule covers the styling
 too: the Geist fonts are bundled in `static/fonts/` (SIL Open Font License),
 and the browser tab icon is written into the page itself rather than loaded
@@ -860,9 +886,10 @@ as a file, so a page never waits on something it cannot reach.
 
 ### The styling (`static/`)
 
-The look is the **HI-Tech Apparel corporate theme**: white pages, an
-orange-to-red brand bar along the top, and orange as the one accent colour
-(buttons, links, the active tab, the Menu, a filter that is set). Red on the page
+The look is the **HI-Tech Apparel corporate theme**: white pages, a white
+sidebar with an orange-to-red stripe along its top, and orange as the one
+accent colour (buttons, links, the page you are on in the sidebar, a filter
+that is set). Red on the page
 is kept for **down**, and it always comes with a dot and a word, never colour
 alone. Green means online.
 
@@ -873,10 +900,11 @@ relies on the ones before it.
 | File | Holds | Change it when |
 |---|---|---|
 | `tokens.css` | Every colour, spacing step, corner radius and shadow, plus the bundled fonts | You want to **recolour** the dashboard |
-| `style.css` | The page shell: brand bar, headings, messages, buttons, footer | You are changing a control or the page frame |
-| `components.css` | The data parts: stat tiles, the health donut, the area boxes, the **app cards** and their tags | You are changing how a card or the numbers look |
-| `favorites.css` | The **Menu** in the top bar, the search bar and the ☆ on each card | You are changing the Menu, search or favorites |
-| `filters.css` | The language picker, each link's Type tag, the **four filter dropdowns** and the *Filtered by* bar | You are changing the filters, types or the picker |
+| `style.css` | The page: the band, headings, messages, buttons, footer | You are changing a control or the page frame |
+| `components.css` | The data parts: stat tiles, the health donut, the area boxes and their **pop-up**, the **app cards** and their tags | You are changing how a card or the numbers look |
+| `favorites.css` | The search bar and the ☆ on each card | You are changing search or favorites |
+| `filters.css` | Each link's Type tag, the **four filter dropdowns** and the *Filtered by* bar | You are changing the filters or types |
+| `sidebar.css` | The **sidebar**: the logo, the menu and its counts, the language picker, the signed-in name, the folded icon strip and the phone drawer | You are changing the menu |
 | `new-system.css` | The **How to build** page: its flow diagram and stage cards | Only that page |
 | `requests.css` | The **Requests related to you** page: the form, the counts, the request cards | Only that page |
 
@@ -886,7 +914,7 @@ there reaches every page. The brand colours are at the top of the file:
 
 | Token | Used for |
 |---|---|
-| `--brand-orange`, `--brand-red`, `--brand-grad` | The brand bar's orange-to-red gradient, and the active tab underline |
+| `--brand-orange`, `--brand-red`, `--brand-grad` | The orange-to-red stripe on the sidebar and the phone bar, and the signed-in initials |
 | `--accent`, `--action` | Orange fills with white text on them: main buttons, the active Favorites count |
 | `--accent-mark` | Orange text and lines on white: links, hover states, the card's Open link |
 | `--ok`, `--bad`, `--wait` | Online green, down red, not-checked-yet grey |
@@ -901,13 +929,13 @@ loaded:
 
 | In `base.html` | What it colours |
 |---|---|
-| the `<svg class="brand-mark">` (white plate, `#brand-g` gradient on the **HT** letters) | the mark in the brand bar |
+| the `brand_mark()` macro (white **HT** on the orange-to-red gradient; used twice, with the gradient ids `brand-g` and `brand-g-bar`) | the logo in the sidebar and in the phone's top bar |
 | the `%23...` codes inside the `rel="icon"` line | the browser-tab icon: white **HT** on the orange-to-red gradient (a `#` is written `%23` inside that line) |
 | `<meta name="theme-color">` | the browser's own bar colour on mobile |
 
 The **HT** monogram is a stand-in, not the official company logo. To use the
-real logo, replace the `<svg class="brand-mark">` in `base.html` with an
-`<img>` of the logo file placed in `static/`, about 32 px high.
+real logo, change the `brand_mark()` macro in `base.html` to an `<img>` of
+the logo file placed in `static/`, about 32 px high.
 
 ### How one health-check pass runs
 
@@ -990,8 +1018,8 @@ total clicks (sum), unique people (count different IPs), and use per day
 | `install-service.ps1` | *On the server only, not in this repository.* Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
 | `import_hub_systems.py` | *Not in this repository* (it holds internal addresses). Replaced the links with the Digital Hub's 60 systems on 2026-12-07 |
 | `tests/` | `python -m pytest tests/` — the health-check tests start a real local web server |
-| `templates/` | The web pages (Jinja2): `base.html` frame (brand bar, Menu, language picker), `dashboard.html` (the band, search and filters, area boxes, cards; its script is `static/dashboard.js`), `new_system.html` (How to build), `requests.html` (Requests related to you), `your_systems.html` (Your Systems), `_card.html` (the app card) and `_finder.html` (the search bar and filters), both shared by the dashboard and Your Systems, `_page_script.html` (the page script and its words), `_type_tag.html` (a link's Type tag), `missing.html` |
-| `static/` | The styling: `tokens.css` (theme colours), `style.css` (shell, buttons), `components.css` (donut, area boxes, cards), `favorites.css` (Menu, search, stars), `filters.css` (language picker, type tags, filters), `new-system.css`, `requests.css`, `dashboard.js` (search, filters, the stars, minute reload; on the dashboard and Your Systems), and `fonts/` |
+| `templates/` | The web pages (Jinja2): `base.html` frame (the sidebar: menu, language picker, signed-in name; the phone's top bar), `dashboard.html` (the band, search and filters, area boxes and their pop-up, cards; its script is `static/dashboard.js`), `new_system.html` (How to build), `requests.html` (Requests related to you), `your_systems.html` (Your Systems), `_card.html` (the app card) and `_finder.html` (the search bar and filters), both shared by the dashboard and Your Systems, `_page_script.html` (the page script and its words), `_type_tag.html` (a link's Type tag), `missing.html` |
+| `static/` | The styling: `tokens.css` (theme colours), `style.css` (page, buttons), `components.css` (donut, area boxes and their pop-up, cards), `favorites.css` (search, stars), `filters.css` (type tags, filters), `sidebar.css` (the sidebar), `new-system.css`, `requests.css`, `dashboard.js` (search, filters, the stars, the area pop-up, minute reload; on the dashboard and Your Systems), and `fonts/` |
 | `README.md` | GitHub landing page — what the dashboard is, for anyone |
 | `docs/DEVELOPER-GUIDE.md` | this file — setup, deployment, settings, internals |
 | `docs/Diagram Flow.md` | box-and-arrow diagrams of what talks to what |
@@ -1020,7 +1048,8 @@ history are all inside this one file).
 | **Status looks wrong right after a restart** | Checks run sequentially and a dead link costs `timeout_seconds` each, so a full pass can take ~40s. Until it finishes you are seeing the *previous* pass. Wait a full pass, or run one by hand, before concluding anything |
 | **My favorites disappeared** | Favorites are kept in the browser, not on the server. They do not carry over to another PC or browser, and clearing the browser's site data or using a private window loses them. Star the apps again |
 | **Search finds nothing** | Every word typed must match the app's name, description, area, owner, short name, departments, stage, site or similar tool, and every filter that is set must match too. Try fewer words, or **Clear filters**, and check in `data.db` that the link has not been deleted |
-| **New card fields, pages or the Menu missing after an update** | The dashboard is still running the old code or templates. Restart it (`Restart-Service pck-dashboard`), then refresh the browser with `Ctrl+F5`. The database columns are added on start; existing links get empty card fields until they are filled in |
+| **New card fields, pages or the sidebar missing after an update** | The dashboard is still running the old code or templates. Restart it (`Restart-Service pck-dashboard`), then refresh the browser with `Ctrl+F5`. The database columns are added on start; existing links get empty card fields until they are filled in |
+| **The sidebar shows only icons** | It was folded. Click the button at its top to unfold it; each browser remembers its own choice. On a phone the sidebar is hidden: the button at the top left of the page opens it |
 | **A card says "Link not listed yet"** | Its `url` is empty. Give it its link (see "Add, change, pause or delete a link") and set `enabled = 1` so it is health-checked |
 | **Requests shows the wrong department or nobody's requests** | Pick your **Scope of work** (and optionally your name) at the top of the page; it is remembered in cookies, so a new browser starts at Production again. The requests are a fixed snapshot until the Task Tracker is connected |
 | **Your Systems says "No systems are listed yet"** | None of the slugs in `[your_systems]` is in `data.db`. Check the spelling against the `slug` column, then restart (`config.ini` is read at start) |

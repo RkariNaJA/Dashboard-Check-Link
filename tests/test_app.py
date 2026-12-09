@@ -47,8 +47,10 @@ def test_the_dashboard_offers_no_buttons_that_change_anything(client):
     page = client.get("/").get_data(as_text=True)
 
     for gone in ("Manage links", "Start all down", "Check now", ">Start<",
-                 ">Restart<", "Edit link", "<dialog", 'method="post"'):
+                 ">Restart<", "Edit link", 'method="post"'):
         assert gone not in page
+    # the only pop-up left shows a group's apps; the edit dialogs are gone
+    assert page.count("<dialog") == page.count('<dialog class="group-dialog"') == 1
 
 
 def test_an_apps_name_opens_it_through_its_counted_short_link(client):
