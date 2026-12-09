@@ -356,7 +356,19 @@ html:has(.group-dialog[open]) { overflow: hidden; }   /* the page stays put */
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 14px;
+  transition: transform var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease),
+              box-shadow var(--m-out) var(--m-ease);
 }
+/* hover: the card lifts 2px, its border warms to the accent and it gains
+   the group box's hover shadow; a down card keeps its red border */
+.app:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent-mark) 55%, transparent);
+  box-shadow: var(--shadow-2);
+  transition-duration: var(--m-in);
+}
+.app.is-down:hover { border-color: color-mix(in srgb, var(--bad) 65%, transparent); }
+@media (prefers-reduced-motion: reduce) { .app:hover { transform: none; } }
 .app-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2); }
 .app-title { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 /* a down system: its header becomes a red band across the top of the card,
