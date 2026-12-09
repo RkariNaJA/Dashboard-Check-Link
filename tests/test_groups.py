@@ -190,6 +190,28 @@ def test_an_unknown_group_shows_the_landing_page(client, temp_db):
     assert tile_names(response.get_data(as_text=True)) == []
 
 
+def group_box_status(page, name):
+    """The status pill's words in one group box."""
+    box = re.search(r'<a class="group-box[^"]*"[^>]*data-group="%s".*?</a>'
+                    % re.escape(name), page, re.S).group(0)
+    return re.search(r'<span class="status[^"]*"><span class="dot"></span>([^<]+)<',
+                     box).group(1).strip()
+
+
+def test_a_group_with_no_links_says_no_link_is_available(client, temp_db):
+    # Mer Team: no app has a link; ETC: a link, but not checked yet
+    with temp_db.get_conn() as conn:
+        conn.executemany(
+            "INSERT INTO links (name, slug, url, group_name) VALUES (?, ?, ?, ?)",
+            [("Forming Box", "forming-box", "", "Mer Team"),
+             ("BOM Query", "bom-query", "http://x/", "ETC")])
+
+    page = client.get("/").get_data(as_text=True)
+
+    assert group_box_status(page, "Mer Team") == "No link available yet"
+    assert group_box_status(page, "ETC") == "Not checked yet"
+
+
 def test_a_group_box_counts_its_online_apps():
     rows = [row("A", "Mer Team"), row("B", "Mer Team", down=True)]
 

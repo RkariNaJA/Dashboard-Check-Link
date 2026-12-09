@@ -136,8 +136,10 @@
   {% for grp in groups %}
   {# White while all is well; the status is a pill in words (the same pills
      as the app cards), and only a down app turns the box red.
-     "Not checked" = no link yet, switched off, or no result yet. #}
+     "Not checked" = no link yet, switched off, or no result yet; when
+     no app in the group has a link at all, the pill says so instead. #}
   {% set n_apps = grp.rows | length %}
+  {% set has_link = grp.rows | selectattr('link.url') | list | length > 0 %}
   {% set unchecked = n_apps - grp.online - grp.down %}
   <a class="group-box{{ ' is-down' if grp.down }}"
      href="{{ url_for('dashboard', group=grp.name) }}"
@@ -159,7 +161,7 @@
       {% elif grp.online %}
       <span class="status status-ok"><span class="dot"></span>{{ _('{n} online', n=grp.online) }}</span>
       {% else %}
-      <span class="status status-off"><span class="dot"></span>{{ _('Not checked yet') }}</span>
+      <span class="status status-off"><span class="dot"></span>{{ _('Not checked yet') if has_link else _('No link available yet') }}</span>
       {% endif %}
       <svg class="group-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
     </span>

@@ -143,6 +143,7 @@ TEXT = {
     "{n} down": ("ล่ม {n}", "{n} ngừng", "{n} 宕机"),
     "{n} not checked": ("ยังไม่ได้ตรวจ {n}", "{n} chưa kiểm tra", "{n} 个未检查"),
     "Not checked yet": ("ยังไม่ได้ตรวจ", "Chưa kiểm tra", "尚未检查"),
+    "No link available yet": ("ยังไม่มีลิงก์", "Chưa có liên kết", "暂无链接"),
     "{n} app": ("{n} ระบบ", "{n} ứng dụng", "{n} 个应用"),
     "{n} apps": ("{n} ระบบ", "{n} ứng dụng", "{n} 个应用"),
     "down first": ("ระบบที่ล่มขึ้นก่อน", "ứng dụng ngừng hiển thị trước", "宕机的排在前面"),
