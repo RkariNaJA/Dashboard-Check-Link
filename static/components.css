@@ -274,15 +274,25 @@ td.dim { font-family: var(--mono); white-space: nowrap; }
 /* the status pill sits on the box's floor, under a hairline, so the pills
    line up across a row even when one name wraps to two lines */
 .group-foot {
-  display: flex; align-items: center; gap: var(--s2) var(--s3);
-  flex-wrap: wrap-reverse;  /* a long pill in a narrow box: the arrow goes
-                               above it, so the pills stay level in a row */
+  display: flex; align-items: center; gap: var(--s3);
+  /* the arrow always stays at the right of the pill, on its row */
   margin-top: auto;
   padding-top: var(--s4);
   border-top: 1px solid var(--line);
 }
 .group-top { margin-bottom: var(--s5); }
-.group-foot .status { font-variant-numeric: tabular-nums; }
+.group-foot .status { font-variant-numeric: tabular-nums; min-width: 0; }
+/* Five narrow boxes across (a laptop with the sidebar open, 220-260px a
+   box): a little less padding, so a long pill such as "No link available
+   yet" and the arrow still share the row. */
+@container page (min-width: 1161px) and (max-width: 1364px) {
+  .group-box { padding: var(--s4); }
+  .group-foot { gap: 6px; }
+  .group-foot .status { padding: 0 10px; }
+}
+/* narrower still: the pill's words wrap inside it, the arrow stays put */
+.group-foot .status { white-space: normal; height: auto; min-height: 28px;
+                      padding-block: 3px; line-height: 1.35; }
 
 /* ---- a group's apps in a pop-up (templates/dashboard.html) ----------- */
 /* The dialog has no padding, so a click that lands on it rather than on
