@@ -9,7 +9,7 @@ What runs where and what talks to what.
 ```text
 ┌──────────────────────────┐        ┌────────────────────────────────┐        ┌──────────────────────────┐
 │ Team browser             │───────▶│ Link Watch (app.py)            │───────▶│ Internal web apps        │
-│ http://SERVER:8090       │  HTTP  │ Flask · python app.py · :8090  │  GET   │ (the links' real URLs)   │
+│ http://SERVER:7090       │  HTTP  │ Flask · python app.py · :7090  │  GET   │ (the links' real URLs)   │
 │                          │◀───────│                                │◀───────│                          │
 │ Pages:                   │  HTML  │ Routes:                        │ status │ barcode, forming-box,    │
 │  /         dashboard     │        │  /go/<slug>    count + 302     │        │ bom-query-web :8000,     │
@@ -24,7 +24,7 @@ What runs where and what talks to what.
 │ Windows Scheduled Task   │  POST  │  health checks every 30 min    │
 │                          │        │  purge job_runs every 24 h     │
 │ report.py <slug>         │  JSON  │                                │
-│ --url http://SERVER:8090 │        │ Settings: config.ini + .env    │
+│ --url http://SERVER:7090 │        │ Settings: config.ini + .env    │
 │ -- <the job command>     │        └───────────────┬────────────────┘
 └──────────────────────────┘                        │ SQLite
                                                     ▼
@@ -45,7 +45,7 @@ How `/go/<slug>` counts a click and forwards the user.
 ```text
 ┌──────────────────────────┐        ┌────────────────────────────────────┐        ┌──────────────────────┐
 │ User clicks short link   │───────▶│ go(slug) in app.py                 │        │ Real destination     │
-│ http://SERVER:8090       │  GET   │                                    │        │ link.url             │
+│ http://SERVER:7090       │  GET   │                                    │        │ link.url             │
 │       /go/hr-form        │        │ 1. SELECT link WHERE slug = ?      │        │ (the internal app)   │
 └──────────────────────────┘        │    not found? -> missing.html 404  │        │                      │
                                     │ 2. enabled? -> record_click()      │        │                      │
@@ -180,6 +180,6 @@ What happens when `python app.py` runs.
                                     │ 3. print which links got a Start   │
                                     │    button, warn on unmatched slug  │
                                     │ 4. start APScheduler               │
-                                    │ 5. app.run(0.0.0.0, 8090)          │
+                                    │ 5. app.run(0.0.0.0, 7090)          │
                                     └────────────────────────────────────┘
 ```

@@ -18,14 +18,14 @@ server — no internet needed, nothing leaves your network.
 The dashboard counts clicks using **short links**:
 
 ```
-You share:                 http://SERVERNAME:8090/go/hr-form
+You share:                 http://SERVERNAME:7090/go/hr-form
                                         |
                                         v   (dashboard counts the click)
 User instantly lands on:   http://SERVERNAME:5000/   (your real app)
 ```
 
 1. You add a link in the dashboard → it creates a short link like
-   `http://SERVERNAME:8090/go/hr-form`
+   `http://SERVERNAME:7090/go/hr-form`
 2. You share the **short link** with users (email, Teams, intranet page)
 3. Every click is counted (clicks + unique people by IP address), then the
    user is instantly forwarded to the real destination
@@ -50,7 +50,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Then open **http://localhost:8090** in your browser.
+Then open **http://localhost:7090** in your browser.
 
 The first run creates `data.db` (the database) and, if `sample_mode = true`,
 4 demo links with fake click history so you can try everything safely.
@@ -77,19 +77,32 @@ The first run creates `data.db` (the database) and, if `sample_mode = true`,
    share it with your users
 
 ### Check a link
-Open the **Dashboard** page. For every link you see:
+Open the **Dashboard** page. The top says how many apps are up, e.g.
+**24 of 26 apps online.**, with a donut and four cards (online, down, clicks
+today, clicks total). Below it is one card per **group**; a group with a down
+app is lit red. Click a group to open its apps (click it again to close) —
+the page stays where you were scrolled. Each app's tile shows:
 
-| Column | Meaning |
+| On the tile | Meaning |
 |---|---|
-| **Status** | 🟢 Online / 🔴 Down (checked every 5 minutes) |
+| **Status** | 🟢 Online / 🔴 Down (checked every `check_interval_minutes`, 30 by default), and when it was last checked |
 | **Response** | How fast the link answered (milliseconds) |
 | **Today** | Clicks today / how many different people today |
 | **Total** | All-time clicks / all-time different people |
-| **Last 14 days** | Small chart of clicks per day (hover a bar for the number) |
-| **Last checked** | When the last health check ran |
+| **Clicks, 14 days** | Small chart of clicks per day (hover a bar for the number) |
+| **Start / Restart** | Only when the link has a start command (see below) |
 
-The page refreshes itself every minute. Press **Check now** to force an
-immediate health check.
+Click a tile (or its name) for the **detail pop-up**: the short link with
+**Copy**, uptime, the last 48 health checks, clicks per day and the recent
+check results. A pop-up can be shared — `http://SERVERNAME:7090/#detail-3`
+opens link 3's pop-up directly.
+
+The **Links | Jobs** switch at the top shows the scheduled jobs instead. Jobs
+are set up with `[job:...]` sections in `config.ini` — the "SCHEDULED JOBS"
+comments there walk through adding one.
+
+The page refreshes itself every minute, but never while a pop-up is open.
+Press **Check now** to force an immediate health check.
 
 ### Pause / Delete
 - **Pause** — stops counting and health checks, but the short link **keeps
@@ -130,7 +143,7 @@ cwd     = D:\Path\To\my-app
 | `cwd` | the folder you would type it in |
 
 **Where to find the slug:** it is the `/go/...` line shown under each link
-name on the dashboard. `http://SERVERNAME:8090/go/my-app` → the slug is
+name on the dashboard. `http://SERVERNAME:7090/go/my-app` → the slug is
 `my-app`. It must match **exactly**, or no button appears.
 
 **Two processes behind one link** (a backend and a frontend): give both
@@ -209,19 +222,19 @@ That warning is the usual explanation for a missing Start button.
 
 ## How to check and change the port
 
-The dashboard uses **port 8090** by default (set in `config.ini`):
+The dashboard uses **port 7090** by default (set in `config.ini`):
 
 ```ini
 [server]
 host = 0.0.0.0
-port = 8090
+port = 7090
 ```
 
 ### Is the port free? (before starting)
 Open PowerShell on the machine and run:
 
 ```powershell
-netstat -ano | findstr :8090
+netstat -ano | findstr :7090
 ```
 
 - **No output** → the port is free, you are good.
@@ -232,11 +245,11 @@ netstat -ano | findstr :8090
   Get-Process -Id <that number>
   ```
 
-  Then either close that program or pick another port (e.g. `8091`) in
+  Then either close that program or pick another port (e.g. `7091`) in
   `config.ini` and restart the dashboard.
 
 > Note: port **8080 is already used by another Python app on the
-> development PC** — that is why this project uses 8090.
+> development PC** — that is why this project uses 7090.
 
 ### After changing the port
 - Restart the dashboard: `Restart-Service pck-dashboard` (Administrator
@@ -247,12 +260,12 @@ netstat -ano | findstr :8090
 - Tell the team the new address: `http://SERVERNAME:<new port>`
 
 ### Can't reach it from another PC?
-If `http://SERVERNAME:8090` doesn't open from a colleague's machine, Windows
+If `http://SERVERNAME:7090` doesn't open from a colleague's machine, Windows
 Firewall on the server is probably blocking it. Allow the port (run as
 Administrator on the server):
 
 ```powershell
-New-NetFirewallRule -DisplayName "Link Watch Dashboard" -Direction Inbound -Protocol TCP -LocalPort 8090 -Action Allow
+New-NetFirewallRule -DisplayName "Link Watch Dashboard" -Direction Inbound -Protocol TCP -LocalPort 7090 -Action Allow
 ```
 
 ---
@@ -279,7 +292,7 @@ New-NetFirewallRule -DisplayName "Link Watch Dashboard" -Direction Inbound -Prot
    name or IP, not `127.0.0.1`. The `/go/` redirect sends the visitor's own
    browser to that address, so `localhost` would send every user to their
    own machine
-6. Team opens `http://SERVERNAME:8090`
+6. Team opens `http://SERVERNAME:7090`
 
 ### Updating a server that is already running
 
@@ -308,11 +321,20 @@ Restart-Service pck-dashboard      # Administrator PowerShell
 > `requirements.txt` has not changed since the first release, so there is
 > normally no need to run `pip install` again.
 
-> **Copy the whole `static\` folder, not single files.** The styling is now
-> split across three stylesheets (`tokens.css`, `style.css`,
-> `components.css`). If one is missing the pages still load, but with no
-> styling at all — plain black text on white. That is the symptom to look for
-> if the dashboard suddenly looks unformatted after an update.
+> **Copy the whole `static\` folder, not single files** — including its
+> `vendor\` and `fonts\` sub-folders. The look is split across five
+> stylesheets (`tokens.css`, `style.css`, `components.css`, `detail.css`,
+> `motion.css`), plus `motion.js` and `vendor\gsap.min.js` for the movement.
+> If a stylesheet is missing the pages still load but look broken (plain text,
+> no cards); if `gsap.min.js` is missing the background still moves but the
+> Links/Jobs switch and the first-visit animation are skipped. Either is the
+> symptom to look for if the dashboard looks wrong after an update.
+>
+> **Templates are read once, at start.** After copying new `templates\`,
+> restart the dashboard — until then it keeps serving the old pages, while
+> new CSS shows at once. A page that looks half-old-half-new means exactly
+> that. If one browser still shows the old look after a restart, press
+> **Ctrl+F5** there.
 
 ### Start automatically after a reboot
 
@@ -395,7 +417,7 @@ powershell -ExecutionPolicy Bypass -File .\install-service.ps1 -Uninstall  # rem
 The script asks for the account's Windows password (it is passed to NSSM and
 never saved), stops a copy of the dashboard that was started by hand (only
 that one process — the apps it started keep running), creates the service,
-starts it, and checks that port 8090 answers. If a half-made `pck-dashboard`
+starts it, and checks that port 7090 answers. If a half-made `pck-dashboard`
 is left over from an earlier attempt, it is removed and recreated.
 
 ### The account
@@ -447,7 +469,7 @@ No admin rights needed for any of these:
 | PowerShell, more detail | `Get-CimInstance Win32_Service -Filter "Name='pck-dashboard'" \| Select State, StartMode, StartName` | `Running`, `Auto`, `HI-GROUP\Chayodom.k` |
 | NSSM | `C:\Tools\nssm\nssm.exe status pck-dashboard` | `SERVICE_RUNNING` |
 | Services window | **Win + R** → `services.msc` → *PCK Link Watch Dashboard* | Status *Running*, Startup *Automatic* |
-| Browser | `http://192.168.1.92:8090` | The dashboard loads |
+| Browser | `http://192.168.1.92:7090` | The dashboard loads |
 | Log | `Get-Content "logs\dashboard-service.log" -Tail 20` | Recent `GET ... 200` lines, no tracebacks |
 
 ### Day to day
@@ -490,8 +512,8 @@ up. Links and click history live in `data.db`, which is **excluded by
 `.gitignore`** — so a fresh clone starts with no links at all and this table
 is the record of what to recreate.
 
-**Server:** `192.168.1.92` · dashboard on port **8090** →
-`http://192.168.1.92:8090`
+**Server:** `192.168.1.92` · dashboard on port **7090** →
+`http://192.168.1.92:7090`
 
 | Link (name) | Short link | Port | Started by | Where |
 |---|---|---|---|---|
@@ -563,7 +585,7 @@ three, a green row on a Vite link still only means "something answered", not
 | Setting | Meaning | Default |
 |---|---|---|
 | `[server] host` | `0.0.0.0` = reachable by the whole network | `0.0.0.0` |
-| `[server] port` | Port of the dashboard **and** of every short link | `8090` |
+| `[server] port` | Port of the dashboard **and** of every short link | `7090` |
 | `[health] check_interval_minutes` | How often every link is pinged. One pass is **sequential**, so allow `timeout_seconds` per unreachable link | `30` |
 | `[health] timeout_seconds` | How long to wait before calling a link Down | `10` |
 | `[health] ssl_verify` | `false` accepts self-signed internal certificates | `false` |
@@ -590,7 +612,7 @@ Instead, the dashboard **puts itself in front of the door**:
 user clicks short link
         |
         v
-http://SERVER:8090/go/hr-form      <- this address BELONGS to the dashboard,
+http://SERVER:7090/go/hr-form      <- this address BELONGS to the dashboard,
         |                             so the click arrives at the dashboard first
         |  1. look up "hr-form" in the database
         |  2. save one row: which link, which day, which IP  (+1 click)
@@ -624,55 +646,112 @@ error code or no answer within 10 seconds.
 | **sqlite3** *(built into Python)* | The database — one file, `data.db` | Nothing to install or administer; a single file holds everything and is trivial to back up |
 | **subprocess** *(built into Python)* | Starts the app behind a link when you click **Start** | Each app is launched through `cmd /c` (so both `py ...` and `npm ...` work the same way) and detached from the dashboard's console, so it keeps running after you close that terminal |
 | **Jinja2** *(comes with Flask)* | Fills the HTML templates in `templates/` with live numbers | Standard Flask templating |
+| **GSAP 3.12** *(bundled: `static/vendor/gsap.min.js`)* | Times the choreographed parts of the motion: the Links/Jobs switch (spin, blur, orbs flying in and out, the colour change) and the first-visit entrance (donut drawing in, numbers counting up) | Small, dependable animation library; its standard licence allows use in an internal tool. Saved into the project, not loaded from a CDN |
 
-No JavaScript frameworks, no internet CDNs, no external services — the web
-pages are plain HTML + CSS (plus ~15 lines of JS for the Copy button), so
-everything works on a server with **no internet access**. That rule covers
-the styling too: every font is one that ships with Windows, and the browser
-tab icon is written into the page itself rather than loaded as a file, so a
-page never waits on something it cannot reach.
+No JavaScript framework, no internet CDNs, no external services — the pages
+are HTML + CSS, plus a little plain JavaScript (the Copy button, the
+pop-ups, the minute reload, and `motion.js`), so everything works on a server
+with **no internet access**. That rule covers the rest too: the Geist fonts
+are in `static/fonts/`, GSAP is in `static/vendor/`, and the browser tab icon
+is written into the page itself, so a page never waits on something it
+cannot reach.
 
-### The styling (`static/`)
+> **Updating GSAP** (rarely needed): download `gsap.min.js` of the new version
+> on a PC with internet, from two different CDNs (e.g. cdnjs and jsDelivr),
+> check the two files are byte-for-byte identical, and replace
+> `static/vendor/gsap.min.js`. Keep the licence comment at the top.
 
-Three stylesheets, loaded in this order by `templates/base.html`. The order
-matters — each one relies on the one before it.
+### The styling and motion (`static/`)
+
+`templates/base.html` loads five stylesheets in this order. The order
+matters: a later file wins over an earlier one, and `motion.css` comes last
+on purpose.
 
 | File | Holds | Change it when |
 |---|---|---|
-| `tokens.css` | Every colour, spacing step, corner radius and shadow — twice: once for the light theme, once for dark | You want to **recolour** the dashboard |
-| `style.css` | The page shell: header bar, headings, cards, form fields, buttons, footer | You are changing a control or the page frame |
-| `components.css` | The data parts: stat tiles, the health dial, the link table, status pills, the 14-day chart | You are changing how the numbers are displayed |
+| `tokens.css` | Colours, the glass surface tints, spacing steps, corner radii, shadows | You want to **recolour** or reshape the dashboard |
+| `style.css` | The page frame: the sticky glass header, each page's hero, glass cards, form fields, pill buttons, flash messages, footer, the job page's terminal window, the "link not found" card | You are changing a control or the page frame |
+| `components.css` | The dashboard's data: the Links \| Jobs switch, the hero (big count, donut, figure cards), group cards with their rings, app and job tiles, tables, status pills | You are changing how the numbers are displayed |
+| `detail.css` | The app pop-up (dashboard only) | You are changing the pop-up |
+| `motion.css` | The moving layer only: the lit background, its colour per view, bubbles, orbs, tiles leaning on hover, the donut floating, the entrance | You are changing how the movement looks |
 
-**To change a colour, edit `tokens.css`.** Neither `style.css` nor
-`components.css` contains a single colour of its own — every rule points at a
-token like `var(--accent)`, so one edit there reaches every page. The tokens
-are listed twice in that file: the plain `:root` block is the light theme, and
-the `@media (prefers-color-scheme: dark)` block below it overrides the same
-names for dark. Change a colour in one block and the other theme keeps its own.
+What moves, and when, is decided by `static/motion.js`, which uses the
+bundled `static/vendor/gsap.min.js` for the timed sequences.
 
-The **one exception** is the logo. `templates/base.html` holds its colours
-directly, in three places that must be changed together or the mark will not
-match itself:
+The look is **always dark** — a "control room" of see-through glass cards on
+a glowing indigo field. There is no light theme and it does not follow the
+Windows theme setting; that is deliberate.
 
-| In `base.html` | What it colours |
+**To change a colour, start in `tokens.css`.** Almost every rule points at a
+token like `var(--accent)`, so one edit there reaches every page. The places
+that hold colours of their own:
+
+| Where | What it colours |
 |---|---|
-| the `<linearGradient id="lw-face">` stops, and the `#312E81` block behind it | the mark in the header bar |
-| the `%23...` codes inside the `rel="icon"` line | the same mark as the browser-tab icon (a `#` is written `%23` inside that line) |
-| `<meta name="theme-color">` | the browser's own bar colour on mobile |
+| `motion.css` (the `body` block) **and** `THEMES` in `motion.js` | The background field per view: indigo for Links, violet for Jobs, warm when something is down. Keep the two in step — the CSS paints the page, the JS fades between them during the Links/Jobs switch |
+| `COLORS` in `motion.js` | The orbs (same green / red / grey as the status tokens) |
+| `<linearGradient id="lw-bar">` in `templates/dashboard.html` | The bars of the 14-day charts (today's bar uses `lw-bar-today`) |
+| `templates/base.html`: the header's `<svg class="brand-mark">` (`#5E5CF0`), the `%235E5CF0` inside the `rel="icon"` line, and `<meta name="theme-color">` | The logo in the header, the same mark as the browser-tab icon (a `#` is written `%23` there), and the browser's own bar on mobile. The logo colours sit outside the tokens because an icon has to be readable before any stylesheet loads |
 
-They sit outside the token system because an icon has to be readable before
-any stylesheet has loaded.
+#### How the motion works
 
-Dark mode follows the **Windows** theme setting (Settings → Personalisation →
-Colours). There is no toggle in the app and nothing is stored — the browser
-reports which mode Windows is in, and the matching tokens apply.
+| Piece | What it does |
+|---|---|
+| **The field** | A fixed layer (`.lw-fx`, first thing in `<body>`) painted with one radial light. `dashboard.html` sets `lw-links` / `lw-jobs` and `has-alert` (any app down, any job failed or overdue) on `<body>`, and the colour follows |
+| **Status orbs** | One glass sphere per link (Links view) or job (Jobs view), read from the page — green online, red and pulsing down, grey waiting. At most 12, down ones first. Each floats around its home (`FG_SLOTS` in `motion.js`, as % of the window) and is pushed away when the pointer comes within 400px. Small indigo/violet orbs (`BG_SLOTS`) float behind them. Hidden below 1100px wide, where there is no free space for them |
+| **Bubbles** | A new one every 400 ms, at most 25 on screen, each removed when it reaches the top |
+| **The donut** | Floats up and down, and tilts toward the mouse |
+| **Tiles** | A group card or app tile lifts and leans a few degrees toward the mouse on hover |
+| **Links ↔ Jobs** | The orbs fly into the middle, the donut spins and blurs and the colour changes; then the other view loads and plays the second half — orbs burst back out, the donut spins to a stop. The hand-over between the two pages is a `sessionStorage` flag (`lwSwitch`) |
+| **First visit** | On the first page of a browser session the donut draws itself and the numbers count up (`lwSeen` remembers it). The minute reload and Start / Restart never replay it |
+| **Opening a group** | Its tiles rise in one after another, and the orbs pulse once |
 
-Below 900px wide the link table stops being a table: each row becomes its own
-card. That works because every `<td>` in `templates/dashboard.html` and
-`templates/manage.html` carries a `data-label="..."` attribute — on a narrow
-screen CSS prints that label beside the value, since the real column headings
-are hidden. **If you add a column, give its cells a `data-label` too**, or it
-will lose its heading on phones.
+**Only the dashboard moves.** Manage links, Edit and a job's page keep the
+coloured field but run no orbs, bubbles or animation loop — they are places to
+type and read.
+
+**Built to stay smooth without a graphics card** (an RDP session, an old
+office PC): one animation loop for the whole page, paused while the tab is
+hidden; orbs move by transform only; nothing behind the moving orbs is
+blurred — only the header, the nav pills and the pop-up use a frosted blur,
+and they are small or appear one at a time.
+
+**Turning it off:**
+
+- **For one person:** Windows *Settings → Accessibility → Visual effects →
+  Animation effects* off. The browser passes that on, and nothing on the page
+  moves (the colours stay).
+- **For everyone:** delete the two `<script>` lines at the bottom of
+  `templates/base.html` (`vendor/gsap.min.js` and `motion.js`) **and** the
+  "Motion gate" `<script>` in its `<head>` — that one hides the headline for
+  the entrance, and without `motion.js` it would stay hidden for 4 seconds on
+  a first visit. Restart the dashboard. Every page keeps working.
+
+**Tuning** — all in `static/motion.js` unless noted:
+
+| To change | Edit |
+|---|---|
+| Where the orbs float | `FG_SLOTS` / `BG_SLOTS` — `[left %, top %, size px]` |
+| How strongly they dodge the pointer | `400` (radius) and `-80` (strength) in `frame()` |
+| How many bubbles | the `400` ms in `start()` and the `25` cap in `bubble()` |
+| The field colours | `THEMES` here **and** the `body` block in `motion.css` |
+| Speed of the Links/Jobs switch | the `duration` values in the `.view-toggle` click handler and in `arrive()` |
+
+#### Small screens and other page behaviour
+
+Below 900px wide the dashboard hero stacks into one column, and **tables**
+(Manage links, a job's runs) stop being tables: each row becomes its own
+card. That works because every `<td>` in `templates/manage.html` and
+`templates/job_detail.html` carries a `data-label="..."` attribute — on a
+narrow screen CSS prints that label beside the value, since the real column
+headings are hidden. **If you add a column, give its cells a `data-label`
+too**, or it will lose its heading on phones. (App and job tiles are cards
+already and need nothing.)
+
+Opening or closing a group, and Start / Restart / Check now, all reload the
+dashboard. A small script at the bottom of `dashboard.html` remembers the
+scroll position just before (`lwScrollY` in `sessionStorage`) and returns to
+it, so the page does not jump back to the top.
 
 ### How one health-check pass runs
 
@@ -739,8 +818,9 @@ daily chart (group by day).
 | `logs/` | What each started app printed — created on the first Start — plus `dashboard-service.log`, the dashboard's own output when it runs as a service. Not backed up |
 | `install-service.ps1` | Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
 | `tests/` | `python -m pytest tests/` — the launcher tests start real processes |
-| `templates/` | The web pages (Jinja2): `base.html` frame, `dashboard.html`, `manage.html`, `edit.html`, `missing.html` |
-| `static/` | The styling — `tokens.css` (colours, both themes), `style.css` (shell, forms, buttons), `components.css` (tiles, dial, table, charts) |
+| `templates/` | The web pages (Jinja2): `base.html` frame, `dashboard.html` (with `_jobs.html` for the Jobs view and `_link_detail.html` for the pop-up), `manage.html`, `edit.html`, `job_detail.html`, `missing.html` |
+| `static/` | The look — `tokens.css` (colours, surfaces, corners), `style.css` (frame, cards, forms, buttons), `components.css` (hero, donut, groups, tiles, tables), `detail.css` (pop-up), `motion.css` + `motion.js` (the movement), `vendor/gsap.min.js` (animation library), `fonts/` (Geist) |
+| `docs/images/` | The README screenshots, taken with the demo links |
 | `README.md` | GitHub landing page — what the dashboard is, for anyone |
 | `docs/DEVELOPER-GUIDE.md` | this file — setup, deployment, settings, internals |
 
@@ -753,7 +833,7 @@ history are all inside this one file).
 |---|---|
 | Page doesn't open | Is the service running? `Get-Service pck-dashboard`. If it is Stopped, start it (`Start-Service pck-dashboard`, as Administrator) and read `logs\dashboard-service.log` |
 | Service won't start / stops right away | Usually the account password changed — update it (see "The account" under **Running as a Windows service**). Otherwise the reason is at the bottom of `logs\dashboard-service.log` |
-| Service says Running but the page doesn't open | Read `logs\dashboard-service.log` for a Python error, and check nothing else holds port 8090 (`netstat -ano \| findstr :8090`) |
+| Service says Running but the page doesn't open | Read `logs\dashboard-service.log` for a Python error, and check nothing else holds port 7090 (`netstat -ano \| findstr :7090`) |
 | "Port already in use" when running `py app.py` by hand | The service is already running the dashboard. Use the service, or `Stop-Service pck-dashboard` first to debug in a terminal |
 | Restarting the service killed all the apps | `AppKillProcessTree` is not `0`. Check with `C:\Tools\nssm\nssm.exe get pck-dashboard AppKillProcessTree`; set it with `... set pck-dashboard AppKillProcessTree 0`. Needs NSSM 2.24-101 or later |
 | "Port already in use" error at start | See "How to check and change the port" above |
@@ -761,6 +841,8 @@ history are all inside this one file).
 | Clicks not increasing | Users are probably opening the destination directly instead of the short `/go/` link |
 | Works on server, not from other PCs | Open the firewall port (command above) |
 | **No Start button on a link** | The slug in `config.ini` must match the link's `/go/...` name exactly. Restart the dashboard and read the `[runner]` lines — a mismatch is named there |
+| **The dashboard still looks old (or half old, half new) after an update** | The templates are read once at start — restart the dashboard (`Restart-Service pck-dashboard`). If one browser still shows the old look, press **Ctrl+F5** there |
+| **Nothing moves on one PC** | That PC has Windows *Animation effects* turned off (Settings → Accessibility → Visual effects). This is on purpose — the page respects it. If nothing moves on *any* PC, check `static\vendor\gsap.min.js` and `static\motion.js` were copied |
 | **No Start buttons at all, and no "Start all down"** | There are no `[process:...]` sections in `config.ini`. On the server, check with `findstr /C:"[process:" config.ini` |
 | **Says "Started" but the link stays Down** | The app was launched but did not come up. Open `logs\<name>.log` — the reason is at the bottom |
 | **"already online - left it alone"** | Something is already answering on that address. That is the guard doing its job; it will not launch a second copy |

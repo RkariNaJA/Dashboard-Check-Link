@@ -7,7 +7,7 @@
   <img alt="Flask 3" src="https://img.shields.io/badge/Flask-3-000000?logo=flask&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-single%20file%20db-003B57?logo=sqlite&logoColor=white">
   <img alt="APScheduler" src="https://img.shields.io/badge/APScheduler-health%20checks-6E4C13">
-  <img alt="Jinja2 + plain HTML/CSS" src="https://img.shields.io/badge/Jinja2-plain%20HTML%20%2F%20CSS-B41717?logo=jinja&logoColor=white">
+  <img alt="Jinja2 + HTML/CSS/JS, no framework" src="https://img.shields.io/badge/Jinja2-HTML%20%2F%20CSS%20%2F%20JS%2C%20no%20framework-B41717?logo=jinja&logoColor=white">
   <img alt="No internet required" src="https://img.shields.io/badge/runs-fully%20on--premises-0A7EA4">
   <img alt="Status: internal deployment" src="https://img.shields.io/badge/status-internal%20deployment-success">
 </p>
@@ -28,7 +28,7 @@ Link Watch answers all three by **putting itself in front of the door** — the 
 uses:
 
 ```
-You share:                 http://SERVERNAME:8090/go/hr-form
+You share:                 http://SERVERNAME:7090/go/hr-form
                                         |
                                         v   (the click is counted here)
 User instantly lands on:   http://SERVERNAME:5000/   (your real app)
@@ -43,34 +43,48 @@ User instantly lands on:   http://SERVERNAME:5000/   (your real app)
 Your apps need **no changes at all** — the dashboard never touches them, it just owns the address
 people click.
 
-![The dashboard: 7 of 8 apps online and 1 down, a health donut, and one tile per app with clicks, response time and Start/Restart buttons](docs/images/link-watch-dashboard.jpg)
+![The dashboard: "3 of 4 apps online." in large type, a glowing health donut, four figure cards, and two group cards - IT lit red with 1 down, Office green - on a dark indigo field with floating status orbs](docs/images/link-watch-dashboard.jpg)
 
-<sub>Eight internal tools tracked — the headline and donut say how many are up, and each app gets a
-tile with its status, response time, clicks today and all-time, how many different people, and a
-14-day bar chart. Down apps come first. Click a tile for its detail pop-up: uptime, a strip of
-recent health checks, and Start/Restart. The destination addresses are blurred; the `/go/` short
-names are not secret.</sub>
+<sub>The dashboard as it opens, shown with the built-in demo links. The big count and the donut say
+how many apps are up; the cards beside them give online, down and clicks. Each team's apps sit in a
+group card with its own health ring — a group with a down app is lit red even while closed. The
+floating orbs are the apps too: green for online, red and pulsing for down.</sub>
 
 ---
 
 ## What the dashboard shows
 
-Across the top, a **fleet health dial** shows at a glance what share of your links are answering
-right now, next to the running totals — links tracked, online, down, clicks today, clicks all-time.
-The **Down** tile turns red the moment anything stops answering.
+**The top of the page answers "is everything up?"** in one line: **24 of 26 apps online.** Beside
+it, a health donut splits the apps into online, down and waiting, and four cards give the totals —
+online, down, clicks today, clicks all-time. The **Down** card turns red the moment anything stops
+answering, and so does the whole background.
 
-Then one row per link:
+**Below it, one card per group** (team), in the order set by `group_order` in `config.ini`. Each
+shows how many of its apps are online, a ring and a strip with one segment per app. Click a group to
+open its apps; click it again to close it. The page keeps your scroll position when you do.
 
-| Column | Meaning |
+**Each app gets a tile:**
+
+| On the tile | Meaning |
 |---|---|
-| **Status** | 🟢 Online / 🔴 Down — rechecked on a timer (`check_interval_minutes`, 30 by default), with a **Start** button beside it when the app is down |
-| **Response** | how fast the link answered, in milliseconds, with a small meter beside the number |
+| **Status** | 🟢 Online / 🔴 Down — rechecked on a timer (`check_interval_minutes`, 30 by default) |
+| **Response** | how fast the app answered, in milliseconds |
 | **Today** | clicks today / how many different people today |
 | **Total** | all-time clicks / all-time different people |
-| **Last 14 days** | a 14-day bar chart of clicks per day — today's bar is highlighted |
-| **Last checked** | when the last health check ran |
+| **Clicks, 14 days** | a bar chart of clicks per day — today's bar is indigo |
+| **Start / Restart** | shown when the link has a start command; Start is lit when the app is down |
 
-The page refreshes itself every minute, and **Check now** forces an immediate health check.
+Down apps come first. **Click a tile** for its detail pop-up — the short link with a Copy button,
+uptime, a strip of the last 48 health checks, clicks per day and the recent check results:
+
+![The detail pop-up for a down app: frosted glass panel with its short link and destination, uptime, a strip of red health-check ticks, a 14-day click chart and the recent checks table](docs/images/link-watch-detail.jpg)
+
+The **Jobs** switch at the top turns the same page into the scheduled-jobs view: how many jobs are
+passing, a donut, and one card per job with its last run, how long it took, when it is next
+expected and its exit code.
+
+The page refreshes itself every minute (never while a pop-up is open), and **Check now** forces an
+immediate health check.
 
 ---
 
@@ -91,20 +105,24 @@ The page refreshes itself every minute, and **Check now** forces an immediate he
   forwarding, so nobody's saved link dies.
 - **Tiny, backup-friendly storage** — one SQLite file, `data.db`. Storing one row per day + IP
   instead of one row per click keeps it small forever.
-- **Reads on any screen** — on a phone or a narrow window the table stops being a table: each link
-  becomes its own card carrying its column labels, so nothing has to be scrolled sideways.
-- **Light and dark** — the dashboard follows the Windows theme setting automatically. No toggle to
-  find, nothing to configure.
-- **No internet needed** — plain HTML + CSS pages, no JS framework, no CDN, no web fonts. Every
-  font ships with Windows and the tab icon is inlined, so nothing is ever fetched from outside.
-  Works on a server with no outside access.
+- **Alive, but never in the way** — a dark "control room": glass cards on a glowing indigo field
+  that turns warm when something is down. The donut floats and tilts toward the mouse, status orbs
+  drift and move aside for the pointer, bubbles rise, and switching Links ↔ Jobs plays a short
+  spin-and-burst. The motion is on the dashboard only — Manage links and Edit stay still — and it
+  switches off entirely when Windows *Show animations* is off. It is built to stay smooth on a PC
+  or RDP session with no graphics card.
+- **Reads on any screen** — on a phone or a narrow window the hero stacks, and tables stop being
+  tables: each row becomes its own card carrying its column labels, so nothing scrolls sideways.
+- **No internet needed** — no CDN, nothing fetched from outside. The fonts (Geist), the animation
+  library (GSAP) and the tab icon all ship inside the project, so it works on a server with no
+  outside access.
 
 ---
 
 ![Manage links: add a link, copy its short link, pause or delete it](docs/images/link-watch-manage.jpg)
 
 <sub>**Manage links** — add a destination, get a short link to share, and pause or delete it later.
-The server address in each short link is blurred; the `/go/` part is what makes them readable.</sub>
+Shown with the demo links; `servername` stands in for your server's name.</sub>
 
 ---
 
@@ -115,7 +133,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Then open **http://localhost:8090**.
+Then open **http://localhost:7090**.
 
 The first run creates `data.db`, and with `sample_mode = true` in `config.ini` it also creates 4
 demo links with fake click history so you can try everything safely. Set `sample_mode = false` on
@@ -146,16 +164,17 @@ the real server.
 
 | | |
 |---|---|
-| **Built with** | Python + [Flask](https://flask.palletsprojects.com/) 3, SQLite (built in), [APScheduler](https://apscheduler.readthedocs.io/) for the timed checks, [requests](https://requests.readthedocs.io/) for the pings, Jinja2 templates |
+| **Built with** | Python + [Flask](https://flask.palletsprojects.com/) 3, SQLite (built in), [APScheduler](https://apscheduler.readthedocs.io/) for the timed checks, [requests](https://requests.readthedocs.io/) for the pings, Jinja2 templates, [GSAP](https://gsap.com/) 3.12 for the animations (bundled, no CDN) |
 | **The app** | [`app.py`](app.py) — pages, the `/go/<slug>` counting redirect, the scheduler |
 | **Health checks** | [`collector.py`](collector.py) — pings every link, saves status + response time |
 | **Start / Restart buttons** | [`runner.py`](runner.py) — launches the app behind a link, detached, output to `logs/`; with a `port` it refuses to start over an old copy, and Restart stops that copy first |
 | **Storage** | [`db.py`](db.py) — 3 tables: `links`, `daily_hits` (per day + IP), `checks` (kept 30 days) |
-| **Look and feel** | [`static/`](static) — `tokens.css` (every colour, both themes), `style.css` (page shell, forms, buttons), `components.css` (stat tiles, health dial, link table, charts) |
+| **Look and feel** | [`static/`](static) — `tokens.css` (colours, glass surfaces, corners), `style.css` (glass header, page hero, cards, forms, buttons), `components.css` (dashboard hero, donut, group cards, tiles, tables), `detail.css` (the pop-up) |
+| **Motion** | [`static/motion.css`](static/motion.css) + [`static/motion.js`](static/motion.js) — the lit field, bubbles, status orbs, donut tilt and the Links/Jobs switch, driven by `static/vendor/gsap.min.js` |
 | **Settings** | [`config.ini`](config.ini) — port, check interval, timeout, SSL verification, sample mode, start commands |
 | **Tests** | [`tests/`](tests) — `python -m pytest tests/` (the launcher tests spawn real processes) |
 
-Default port is **8090** (8080 is taken by another app on the dev machine). Changing the port
+Default port is **7090** (8080 is taken by another app on the dev machine). Changing the port
 changes every short link, so pick it before sharing links with people.
 
 ---
