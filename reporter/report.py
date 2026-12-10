@@ -2,7 +2,7 @@
 
 Task Scheduler runs this instead of the job itself:
 
-    python report.py excel-bom-compare --url http://192.0.2.10:8090
+    python report.py excel-bom-compare --url http://192.0.2.10:7090
            -- D:\\Filepackage\\python\\dist\\FLOW4.exe
 
 Standard library only, on purpose: the servers that run jobs have no
@@ -134,7 +134,7 @@ def main(argv=None):
         description="Run a job and report the result to the dashboard.")
     parser.add_argument("slug", help="matches a [job:<slug>] section")
     parser.add_argument("--url", required=True,
-                        help="dashboard root, e.g. http://192.0.2.10:8090")
+                        help="dashboard root, e.g. http://192.0.2.10:7090")
     parser.add_argument("--token", default="",
                         help="must match [jobs] token on the dashboard")
     args = parser.parse_args(head)
