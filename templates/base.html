@@ -12,30 +12,59 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='components.css') }}">
+{# Motion gate, before first paint: which entrance (if any) this load plays.
+   lw-entering = first page of the browser session, lw-arriving = landing
+   after a Links/Jobs switch. The minute reload gets neither. The timeout
+   un-hides everything even if motion.js never runs. #}
+<script>
+(function () {
+  try {
+    var d = document.documentElement;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    d.classList.add('lw-motion');
+    if (sessionStorage.getItem('lwSwitch')) d.classList.add('lw-arriving');
+    else if (!sessionStorage.getItem('lwSeen')) d.classList.add('lw-entering');
+    setTimeout(function () { d.classList.remove('lw-arriving', 'lw-entering'); }, 4000);
+  } catch (e) {}
+})();
+</script>
 {% block head %}{% endblock %}
+{# Last, after any page's own stylesheet: the motion layer and the shared
+   look (see-through panels, pill buttons) override them, not the reverse. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='motion.css') }}">
 </head>
-<body>
+<body{% block body_attrs %}{% endblock %}>
+{# The motion field: gradient light, rising bubbles and floating orbs,
+   fixed behind everything and never in the way of a click. #}
+<div class="lw-fx" id="lw-fx" aria-hidden="true">
+  <div class="lw-bubbles"></div>
+  <div class="lw-orbs-bg"></div>
+  <div class="lw-orbs-fg"></div>
+</div>
+{# The glass bar stays at the top while the page scrolls under it. #}
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      {# An indigo plate with a pulse line: the one mark, header and tab. #}
+      <svg class="brand-mark" width="30" height="30" viewBox="0 0 28 28" aria-hidden="true">
+        <rect width="28" height="28" rx="8" fill="#5E5CF0"/>
+        <path d="M4 15h4l2.5-6 4 11 2.5-5h7" fill="none" stroke="#FFFFFF"
+              stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">Link Watch</span>
+      <span class="brand-sub">internal apps</span>
+    </a>
+    <nav class="nav">
+      <a href="{{ url_for('dashboard') }}"
+         class="{{ 'active' if request.endpoint in ('dashboard', 'job_detail') }}">Dashboard</a>
+      <a href="{{ url_for('manage') }}"
+         class="{{ 'active' if request.endpoint in ('manage', 'edit_link') }}">Manage links</a>
+    </nav>
+  </div>
+</header>
+
+{# The page's hero: what you came to read, on the lit field. #}
 <div class="band">
-  <header class="topbar">
-    <div class="wrap">
-      <a class="brand" href="{{ url_for('dashboard') }}">
-        {# An indigo plate with a pulse line: the one mark, header and tab. #}
-        <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-          <rect width="28" height="28" rx="5" fill="#5E5CF0"/>
-          <path d="M4 15h4l2.5-6 4 11 2.5-5h7" fill="none" stroke="#FFFFFF"
-                stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span class="brand-name">Link Watch</span>
-        <span class="brand-sub">internal apps</span>
-      </a>
-      <nav class="nav">
-        <a href="{{ url_for('dashboard') }}"
-           class="{{ 'active' if request.endpoint in ('dashboard', 'job_detail') }}">Dashboard</a>
-        <a href="{{ url_for('manage') }}"
-           class="{{ 'active' if request.endpoint in ('manage', 'edit_link') }}">Manage links</a>
-      </nav>
-    </div>
-  </header>
   {% block band %}{% endblock %}
 </div>
 
@@ -50,8 +79,9 @@
 
 <footer class="footer">
   <div class="wrap">
-    Clicks are counted by the short /go/ links &middot; status from periodic
-    health checks &middot; data stays on this server.
+    <span>Clicks are counted by the short /go/ links &middot; status from periodic
+    health checks &middot; data stays on this server.</span>
+    <span class="footer-mark">Link Watch</span>
   </div>
 </footer>
 
@@ -78,5 +108,7 @@ document.addEventListener('click', function (e) {
   }
 });
 </script>
+<script src="{{ url_for('static', filename='vendor/gsap.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='motion.js') }}" defer></script>
 </body>
 </html>

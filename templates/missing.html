@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Link not found · Link Watch{% endblock %}
 {% block content %}
-<div class="empty">
-  <p><span class="short-link">/go/{{ slug }}</span></p>
+{# Someone followed a short link that is gone: say so plainly, and who
+   to ask. Served with a 404. #}
+<section class="card notfound">
+  <span class="short-link">/go/{{ slug }}</span>
+  <h1>Link not found</h1>
   <p>This short link doesn't exist (it may have been deleted).</p>
   <p>Ask your IT team for the current link.</p>
-</div>
+</section>
 {% endblock %}

@@ -1,0 +1,143 @@
+/* Link Watch - the motion layer only: the lit gradient field, rising
+   bubbles, floating status orbs, the floating donut, tiles that lean, and
+   the entrance gates. motion.js drives what moves; the look itself (glass
+   cards, pills) lives in style.css / components.css. Loaded last.
+   Everything here is local - the server has no internet. The field's
+   gradient stops are mirrored in motion.js THEMES. */
+
+/* ---- the field: one radial light, its colour follows the view -------- */
+/* indigo = Links, violet = Jobs, warm = something is down. It is painted on
+   the fixed .lw-fx layer, not body: a fixed body background repaints on
+   every scroll, which is slow on a PC (or RDP session) with no graphics card. */
+
+body {
+  --fx-inner: #2a2880;
+  --fx-mid:   #121238;
+  --fx-outer: #07071A;
+  background: var(--fx-outer);
+}
+body.lw-jobs   { --fx-inner: #4a2380; --fx-mid: #1d1240; }
+body.has-alert { --fx-inner: #5a2340; }
+
+.lw-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(130% 110% at 50% 28%,
+              var(--fx-inner) 0%, var(--fx-mid) 48%, var(--fx-outer) 100%);
+}
+.lw-fx > div { position: absolute; inset: 0; }
+.lw-orbs-bg, .lw-orbs-fg { will-change: transform; }
+
+/* ---- bubbles: a ring with a highlight, no image --------------------- */
+
+.lw-bubble {
+  position: absolute;
+  bottom: -50px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.6) 0 10%,
+              rgba(255, 255, 255, 0.07) 38%, transparent 70%);
+  opacity: 0;
+  animation: lwFloatUp 6s linear forwards;
+}
+@keyframes lwFloatUp {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: var(--o, 0.4); }
+  90%  { opacity: var(--o, 0.4); }
+  100% { transform: translate(30px, -110vh) rotate(360deg); opacity: 0; }
+}
+
+/* ---- orbs: glass spheres, one per app in its status colour ---------- */
+
+.lw-orb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(circle at 34% 30%,
+    rgba(255, 255, 255, 0.92) 0 5%,
+    color-mix(in srgb, var(--c) 65%, #fff) 14%,
+    var(--c) 38%,
+    color-mix(in srgb, var(--c) 45%, #000) 78%,
+    color-mix(in srgb, var(--c) 22%, #000) 100%);
+  box-shadow: 0 0 46px -8px var(--c), inset -6px -10px 22px rgba(0, 0, 0, 0.35);
+}
+/* behind: softer and flatter - a gradient, not a blur filter (cheaper) */
+.lw-orbs-bg .lw-orb {
+  background: radial-gradient(circle at 40% 36%,
+    color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 35%, transparent 72%);
+  box-shadow: none;
+}
+/* a down app's orb sends out a ring, like an alarm */
+.lw-orb.is-bad::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  animation: lwPulse 1.6s ease-out infinite;
+}
+@keyframes lwPulse {
+  0%   { transform: scale(0.95); opacity: 0.85; }
+  100% { transform: scale(1.6);  opacity: 0; }
+}
+
+/* ---- tiles lean toward the cursor ------------------------------------ */
+/* Lift and lean (motion.js sets --tx / --ty) on a spring curve. Small on
+   purpose: text must not slide away from a click. Only the hovered tile
+   gets a 3D transform. */
+
+.lw-motion .group-box,
+.lw-motion .app {
+  transition: transform .4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+              border-color .25s var(--m-ease), background-color .25s var(--m-ease);
+}
+.lw-motion .group-box:hover,
+.lw-motion .app:hover {
+  transform: perspective(900px) translateY(-6px)
+             rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg));
+}
+
+/* an opened group's tiles rise in one after another */
+.lw-group-in .app-group .app {
+  animation: lwRise .5s var(--m-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes lwRise { from { opacity: 0; translate: 0 20px; } }
+
+/* ---- the donut floats; motion.js tilts and spins it ------------------- */
+
+.lw-motion .donut-stage { animation: lwFloat 6s ease-in-out infinite; }
+.lw-motion .donut,
+.lw-motion .band .fleet { will-change: transform; }
+@keyframes lwFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+
+/* ---- entrance gates (set in base.html's head, cleared by motion.js) --- */
+
+.lw-entering .band h1,
+.lw-entering .band .figures,
+.lw-entering .band .health-key,
+.lw-entering .band .band-note,
+.lw-entering .band .hero-sub,
+.lw-entering .donut-seg { opacity: 0; }
+.lw-arriving .donut { filter: blur(15px); }
+
+/* narrow screens: the hero stacks and fills the width, so there is no
+   open space for the big status orbs - they would sit on buttons and
+   cards. They only repeat what the donut says; keep bubbles and glow. */
+@media (max-width: 1100px) {
+  .lw-orbs-fg { display: none; }
+}
+
+/* reduced motion: keep the coloured field, drop everything that moves */
+@media (prefers-reduced-motion: reduce) {
+  .lw-fx > div { display: none; }
+}

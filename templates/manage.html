@@ -4,6 +4,8 @@
 <section class="band-head">
   <div class="wrap">
     <div>
+      <p class="eyebrow"><span class="dot"></span>{{ links | length }} {{ 'link' if links | length == 1 else 'links' }}
+        &middot; {{ links | selectattr('enabled') | list | length }} tracking</p>
       <h1>Manage links</h1>
       <p class="band-note">
         Every link here hands out a short <code>/go/</code> address. Share that,

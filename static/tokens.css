@@ -73,8 +73,16 @@
   --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
   --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
 
-  /* --- shape: sharp, it is an instrument --------------------------- */
-  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-pill: 999px;
+  /* --- surfaces: see-through glass laid on the moving field --------- */
+  --glass:        color-mix(in srgb, var(--panel) 78%, transparent);
+  --glass-hover:  color-mix(in srgb, #2a2a58 70%, transparent);
+  --glass-line:   rgba(226, 228, 255, 0.12);
+  --glass-line-2: rgba(226, 228, 255, 0.24);
+  --glass-shine:  inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --lift-shadow:  0 24px 60px -24px rgba(0, 0, 0, 0.7);
+
+  /* --- shape: soft cards, pill controls ----------------------------- */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-card: 20px; --r-pill: 999px;
 
   /* --- motion ------------------------------------------------------ */
   --m-in: 140ms; --m-out: 200ms; --m-press: 90ms;

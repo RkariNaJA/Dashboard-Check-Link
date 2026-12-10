@@ -4,6 +4,7 @@
 <section class="band-head">
   <div class="wrap">
     <div>
+      <p class="eyebrow"><a href="{{ url_for('manage') }}" class="back">&larr; All links</a></p>
       <h1>Edit {{ link.name }}</h1>
       <p class="band-note">
         Editing changes where <code>/go/{{ link.slug }}</code> sends people. The
@@ -16,7 +17,7 @@
 
 {% block content %}
 
-<section class="card">
+<section class="card card-narrow">
   <form method="post" class="add-form add-form-column">
     <div class="field">
       <label for="name">Name</label>

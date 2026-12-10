@@ -68,9 +68,14 @@
 </table>
 </div>
 
-{# The latest run's output, which is the reason not to remote in. #}
+{# The latest run's output, which is the reason not to remote in -
+   shown as a window onto the machine's console. #}
 <h2 class="section-head">What it printed <span class="dim">{{ runs[0]["started_at"] }}</span></h2>
-<pre class="job-output">{{ runs[0]["output_tail"] or "(the job printed nothing)" }}</pre>
+<div class="terminal">
+  <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i>
+    <span>{{ job.slug }}{% if runs[0]["host"] %} &middot; {{ runs[0]["host"] }}{% endif %}</span></div>
+  <pre class="job-output">{{ runs[0]["output_tail"] or "(the job printed nothing)" }}</pre>
+</div>
 
 {% else %}
 <div class="empty">

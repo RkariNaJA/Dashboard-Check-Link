@@ -1,63 +1,57 @@
-{# The jobs view's table; its headline and figures live in dashboard.html's
-   band. Reuses the links view's status pills so a red pill means the same
-   thing on both: this needs looking at. #}
+{# The jobs view's cards; its headline, donut and figures live in
+   dashboard.html's hero. One card per job, shaped like an app tile, and
+   the same status pills: a red pill means the same thing on both views -
+   this needs looking at. Failed and overdue jobs come lit red. #}
 {% if job_rows %}
 <div class="table-head">
   <h2>Scheduled jobs</h2>
   <span class="count-note">open a job to see what it printed</span>
 </div>
-<div class="table-wrap">
-<table class="links-table">
-  <thead>
-    <tr>
-      <th>Job</th>
-      <th>Status</th>
-      <th>Last run</th>
-      <th class="num">Took</th>
-      <th>Next expected</th>
-      <th class="num">Exit</th>
-    </tr>
-  </thead>
-  <tbody>
+<div class="apps jobs">
   {% for r in job_rows %}
-    <tr class="{{ 'row-down' if r.status in ('failed', 'overdue') }}">
-      <td class="cell-link">
-        <div class="link-name">
-          <a href="{{ url_for('job_detail', slug=r.job.slug) }}">{{ r.job.name }}</a>
-        </div>
-        <div class="short-link">{{ r.job.slug }}</div>
-        {% if r.job.host %}<div class="link-url">on {{ r.job.host }}</div>{% endif %}
-      </td>
-      <td data-label="Status">
-        {% if r.status == 'ok' %}
-          <span class="status status-ok"><span class="dot"></span>Passing</span>
-        {% elif r.status == 'failed' %}
-          <span class="status status-bad"><span class="dot"></span>Failed</span>
-        {% elif r.status == 'overdue' %}
-          <span class="status status-bad"><span class="dot"></span>Overdue</span>
-        {% else %}
-          <span class="status status-off"><span class="dot"></span>Waiting for first report</span>
-        {% endif %}
-      </td>
-      <td data-label="Last run">
-        {{ r.run["started_at"] | ago if r.run else "never" }}
-        {% if r.run %}<div class="dim">{{ r.run["started_at"][5:16] }}</div>{% endif %}
-      </td>
-      <td class="num" data-label="Took">
-        {% if r.run %}{{ r.run["duration_ms"] | duration }}{% else %}&mdash;{% endif %}
-      </td>
-      <td data-label="Next expected">
-        {% if r.next_expected %}
-          {{ r.next_expected.strftime('%m-%d %H:%M') }}
-        {% else %}<span class="dim">unknown</span>{% endif %}
-      </td>
-      <td class="num" data-label="Exit">
-        {% if r.run %}{{ r.run["exit_code"] }}{% else %}&mdash;{% endif %}
-      </td>
-    </tr>
+  {% set bad = r.status in ('failed', 'overdue') %}
+  <a class="app job{{ ' is-down' if bad }}{{ ' is-up' if r.status == 'ok' }}"
+     href="{{ url_for('job_detail', slug=r.job.slug) }}">
+    <div class="app-top">
+      {% if r.status == 'ok' %}
+        <span class="status status-ok"><span class="dot"></span>Passing</span>
+      {% elif r.status == 'failed' %}
+        <span class="status status-bad"><span class="dot"></span>Failed</span>
+      {% elif r.status == 'overdue' %}
+        <span class="status status-bad"><span class="dot"></span>Overdue</span>
+      {% else %}
+        <span class="status status-off"><span class="dot"></span>Waiting for first report</span>
+      {% endif %}
+      <span class="app-checked" title="last run">
+        {%- if r.run %}{{ r.run["started_at"][5:16] }}{% else %}&mdash;{% endif %}</span>
+    </div>
+
+    <h3 class="app-name">{{ r.job.name }}</h3>
+    <div class="short-link">{{ r.job.slug }}</div>
+    {% if r.job.host %}<div class="link-url">on {{ r.job.host }}</div>{% endif %}
+
+    <dl class="app-figs job-figs">
+      <div>
+        <dt>Last run</dt>
+        <dd class="fig-text">{{ r.run["started_at"] | ago if r.run else "never" }}</dd>
+      </div>
+      <div>
+        <dt>Took</dt>
+        <dd class="fig-text">{% if r.run %}{{ r.run["duration_ms"] | duration }}{% else %}&mdash;{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Next expected</dt>
+        <dd class="fig-text">{% if r.next_expected %}{{ r.next_expected.strftime('%m-%d %H:%M') }}{% else %}unknown{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Exit</dt>
+        <dd class="fig-text{{ ' bad-text' if r.run and r.run['exit_code'] }}">
+          {%- if r.run %}{{ r.run["exit_code"] }}{% else %}&mdash;{% endif %}</dd>
+      </div>
+    </dl>
+    <span class="job-open">See what it printed &rarr;</span>
+  </a>
   {% endfor %}
-  </tbody>
-</table>
 </div>
 {% else %}
 <div class="empty">
