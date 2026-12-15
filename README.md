@@ -95,7 +95,8 @@ immediate health check.
 - **People, not just hits** — clicks are stored per day *and* per IP, so "12 clicks by 4 people"
   is a question the database can answer.
 - **Health checks on a timer** — every destination is called directly (never through the company
-  proxy, which would answer instead of the real app and fake the result).
+  proxy, which would answer instead of the real app and fake the result). A destination can be on
+  any machine the dashboard's server can reach, not only the server itself.
 - **Start an app again without opening a terminal** — when the server reboots, every internal app
   goes down with it. Each link can be given a start command, which puts a **Start** button next to
   its status, plus **Start all down** to bring everything back in one click. It refuses to start

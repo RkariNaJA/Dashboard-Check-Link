@@ -76,6 +76,11 @@ The first run creates `data.db` (the database) and, if `sample_mode = true`,
 4. Click **Add link**, then press **Copy** next to the new short link and
    share it with your users
 
+The destination does not have to be on the dashboard's own server: any
+machine the **dashboard server** can reach works, because the health check
+is sent from there, not from your PC. Test it from the server first; see
+**"Apps on other servers"** under *This deployment*.
+
 ### Check a link
 Open the **Dashboard** page. The top says how many apps are up, e.g.
 **24 of 26 apps online.**, with a donut and four cards (online, down, clicks
@@ -527,11 +532,42 @@ is the record of what to recreate.
 | Web-Tracking-MyTask | `/go/web-tracking-task` | 9040 | `py -m uvicorn src.app:app --host 192.168.1.92 --port 9040` | `D:\All Project for PCK\Web-Tracking` |
 | OMNI-Receive-Web | `/go/omni-receive-web` | 9070 | `py .\src\app.py` | `D:\All Project for PCK\OMNI-Receive-Web` |
 | News Forum | `/go/news-forum` | 8770 | — | Runs on the owner's **local PC**, not this server. Its link is `127.0.0.1`, so it only works for the owner and the server's health check always reports it Down |
+| GE Dashboard | `/go/ge-dashboard` | 3001 | — (not started by the dashboard) | Runs on **another server**, `hig0091mcp01` (192.168.99.211). Link: `http://hig0091mcp01:3001/`, group **ETC**. Health check only, no Start button. Added 2026-12-15 |
 
 The dashboard itself runs from `D:\All Project for PCK\DashBoard Check link`
 and is deliberately absent from the table — since 2026-11-30 it runs as the
 Windows service **`pck-dashboard`** and starts by itself at boot (see
 **"Running as a Windows service (NSSM)"**).
+
+### Apps on other servers
+
+A link can point at an app on another machine, like GE Dashboard on
+`hig0091mcp01`. What matters is whether the **dashboard server**
+(`HIG0091DW02`, 192.168.1.92) can reach it. Your PC being able to open it
+proves nothing, because the two are on different networks. Checked
+2026-12-15: the server reaches the `192.168.99.x` network.
+
+Before adding such a link, test the app's port **from the server**. On the
+server (RDP) run:
+
+```powershell
+Test-NetConnection hig0091mcp01 -Port 3001
+```
+
+Or run the same test from your own PC without RDP, over remote PowerShell.
+Use the server's **name**; its IP address is refused:
+
+```powershell
+Invoke-Command -ComputerName HIG0091DW02.hi-group.local -ScriptBlock {
+  Test-NetConnection hig0091mcp01 -Port 3001
+}
+```
+
+- `TcpTestSucceeded : True`: add it as a normal link on **Manage links**
+- `False`: the server cannot reach it, so a link would always show Down.
+  If it is a scheduled job, have it report in with `report.py` instead
+  (see the "SCHEDULED JOBS" comments in `config.ini`); that only needs the
+  other machine to reach the dashboard
 
 ### Vite ports: pinned since 2026-11-30
 
@@ -837,7 +873,7 @@ history are all inside this one file).
 | "Port already in use" when running `py app.py` by hand | The service is already running the dashboard. Use the service, or `Stop-Service pck-dashboard` first to debug in a terminal |
 | Restarting the service killed all the apps | `AppKillProcessTree` is not `0`. Check with `C:\Tools\nssm\nssm.exe get pck-dashboard AppKillProcessTree`; set it with `... set pck-dashboard AppKillProcessTree 0`. Needs NSSM 2.24-101 or later |
 | "Port already in use" error at start | See "How to check and change the port" above |
-| Link shows Down but works in browser | The server pings the **destination URL** directly — make sure that URL is reachable *from the server itself*, not only from your PC |
+| Link shows Down but works in browser | The server pings the **destination URL** directly — make sure that URL is reachable *from the server itself*, not only from your PC. How to test: **"Apps on other servers"** |
 | Clicks not increasing | Users are probably opening the destination directly instead of the short `/go/` link |
 | Works on server, not from other PCs | Open the firewall port (command above) |
 | **No Start button on a link** | The slug in `config.ini` must match the link's `/go/...` name exactly. Restart the dashboard and read the `[runner]` lines — a mismatch is named there |
