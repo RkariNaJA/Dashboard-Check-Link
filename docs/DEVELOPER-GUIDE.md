@@ -104,7 +104,9 @@ opens link 3's pop-up directly.
 
 The **Links | Jobs** switch at the top shows the scheduled jobs instead. Jobs
 are set up with `[job:...]` sections in `config.ini` — the "SCHEDULED JOBS"
-comments there walk through adding one.
+comments there walk through adding one. The jobs we monitor, and how to
+monitor a task that runs on your own PC, are in **"Scheduled jobs"** under
+*This deployment*.
 
 The page refreshes itself every minute, but never while a pop-up is open.
 Press **Check now** to force an immediate health check.
@@ -485,10 +487,31 @@ No admin rights needed for any of these:
 | Stop / start | `Stop-Service pck-dashboard` / `Start-Service pck-dashboard` |
 | See every setting | `C:\Tools\nssm\nssm.exe edit pck-dashboard` (opens a settings window) |
 
-> **Do not run `py app.py` by hand any more** while the service is running —
-> the second copy fails with "port in use". To run it in a terminal for
-> debugging, `Stop-Service pck-dashboard` first, and start the service again
-> when you are done.
+> **Do not run `py app.py` by hand any more** while the service is running.
+> Do not expect a "port in use" error to warn you, either: Windows can let
+> the second copy take port 7090 as well, and then both copies answer
+> requests. That happened from 10 to 16 Dec 2026. A copy started by hand in
+> an RDP terminal ran alongside the service, so a `config.ini` change and a
+> service restart did not reach the copy that was answering. To run the
+> dashboard in a terminal for debugging, `Stop-Service pck-dashboard` first,
+> and start the service again when you are done.
+>
+> Before restarting, check that the service's Python is the only thing on
+> the port. The owner's parent should be `nssm.exe`:
+>
+> ```powershell
+> Get-NetTCPConnection -LocalPort 7090 -State Listen | ForEach-Object {
+>   $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.OwningProcess)"
+>   $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)").Name
+>   "$($p.ProcessId)  $($p.CommandLine)  parent=$parent"
+> }
+> ```
+>
+> **If `Restart-Service` hangs at "Waiting for service ... to stop"**, the
+> service is stuck in *Stop Pending*. Stop the NSSM process with
+> `Stop-Process -Id (Get-CimInstance Win32_Service -Filter "Name='pck-dashboard'").ProcessId -Force`,
+> then run `Start-Service pck-dashboard`. The apps started from the Start
+> buttons keep running.
 
 ### What changed for the apps
 
@@ -569,6 +592,93 @@ Invoke-Command -ComputerName HIG0091DW02.hi-group.local -ScriptBlock {
   (see the "SCHEDULED JOBS" comments in `config.ini`); that only needs the
   other machine to reach the dashboard
 
+### Scheduled jobs
+
+These jobs are listed in the **server's** `config.ini` and show in the Jobs
+view at `http://192.168.1.92:7090/?view=jobs`:
+
+| Job | Slug | Runs on | Task Scheduler task | Expected |
+|---|---|---|---|---|
+| Excel BOM Compare (FLOW4) | `excel-bom-compare` | 192.168.99.209 | — | every 24h, 2h grace |
+| Bot PO AX Check | `bot-po-ax-check` | Owner's PC, `0091-CHAYODOM-K` | **Bot PO AX check - Daily 1400**: runs `bot_po_check.py` through `report.py` | daily at 14:00 (24h, 2h grace) |
+| Outlook Mail Watcher | `outlook-mail-watcher` | Owner's PC, `0091-CHAYODOM-K` | **Outlook Mail Watcher - check**, every 30 minutes: runs `check_running.py mail_watch.py` through `report.py` | every 30m, 15m grace |
+
+The Mail Watcher itself is started at log-on by a different task,
+**Outlook Mail Watcher (backup)**, and runs all day. It never finishes, so it
+cannot report a finished run. The "check" task reports whether it is still
+alive instead:
+- **Passing:** it is running.
+- **Failed:** it has died.
+- **Overdue:** no report arrived, usually because the PC is off or nobody is
+  logged on.
+
+The two PC jobs reported to a copy of the dashboard on the owner's PC
+(`127.0.0.1:7090`) until **16 Dec 2026**, when they were moved to the server.
+Their earlier runs stayed in the PC's `data.db`. The repo's `config.ini`
+still lists them, with the host taken from `JOBS_PC_HOST` in `.env`, for
+running the dashboard on the PC. Nothing reports there any more.
+
+#### Monitoring a task that runs on your PC
+
+The server never connects to your PC. Your task sends its result to the
+server after each run, so all your PC needs is to reach
+`http://192.168.1.92:7090`. You don't need a firewall rule on your PC or
+admin rights on it.
+
+1. **On the server**, add a section to
+   `D:\All Project for PCK\DashBoard Check link\config.ini`:
+
+   ```ini
+   [job:my-job]
+   name         = My Job
+   expect_every = 24h
+   grace        = 2h
+   host         = 0091-CHAYODOM-K
+   ```
+
+   Write `host` out in full. The server has no `.env`, so `${...}` values
+   do not work there. Then run `Restart-Service pck-dashboard`, but check
+   for a hand-started copy first (see **"Day to day"**). Until the server
+   reads the new section, it rejects that job's reports with 404.
+2. **On your PC**, change the task's action so it runs the job through
+   `report.py`, which sends the result to the server:
+
+   ```text
+   Program:   C:\Users\chayodom.k\AppData\Local\Programs\Python\Python313\pythonw.exe
+   Arguments: "...\DashBoard Check link\reporter\report.py" my-job --url http://192.168.1.92:7090
+              -- "<the program the task ran before>" "<its arguments>"
+   ```
+
+   The slug must match the `[job:...]` name exactly.
+3. **Test it:** right-click the task → **Run** (or
+   `Start-ScheduledTask -TaskName "..."`), then open
+   `http://192.168.1.92:7090/jobs/my-job`. You should see a run with your
+   PC's name and the job's output.
+
+If a run never appears, check `report_errors.log` in the task's **Start in**
+folder. `report.py` writes there when it cannot reach the dashboard. A failed
+report never changes the job's own exit code.
+
+The tasks run **only when the owner is logged on**. A job that is due while
+the PC is off or locked out shows **Overdue**. That is intended.
+
+#### Known issue: the Mail Watcher check shows Failed under Task Scheduler (16 Dec 2026)
+
+When Task Scheduler runs `check_running.py`, PowerShell's `Get-CimInstance`
+fails with `Not enough memory resources are available` (`0x8007000e`). The
+check then exits with code 2, and the job's page shows
+`could not list processes: #< CLIXML ...`. The same command works when it
+is run by hand, including through `pythonw.exe`, so `mail_watch.py` may well
+be running while the card says Failed. To check by hand:
+
+```powershell
+python reporter\check_running.py mail_watch.py   # "mail_watch.py is running (pid ...)"
+```
+
+Not fixed yet. Two possible fixes to try:
+- Raise the task's priority from 7 (below normal) to normal.
+- Have `check_running.py` list processes without WMI.
+
 ### Vite ports: pinned since 2026-11-30
 
 All three Vite apps now have their own port fixed in `vite.config.js`:
@@ -629,10 +739,17 @@ three, a green row on a Vite link still only means "something answered", not
 | `[process:<name>] link` | The `/go/<slug>` name of the link this app is behind | — |
 | `[process:<name>] command` | Exactly what you would type in the terminal to start it | — |
 | `[process:<name>] cwd` | The folder to run that command in | — |
+| `[jobs] token` | Shared secret that `report.py --token` must send as `X-Job-Token`. Blank = accept reports without one | blank |
+| `[job:<slug>] name` | Name shown on the job card | the slug |
+| `[job:<slug>] expect_every` | How often the job should report: `30m`, `6h`, `24h`, `7d` | — (required) |
+| `[job:<slug>] grace` | How late a report may be before the job shows Overdue | `1h` |
+| `[job:<slug>] host` | Shown on the card only. The dashboard never connects to it | blank |
 
 A `[process:...]` section missing any of the three keys is ignored, with a
 message at startup saying which section was skipped. See **"Start buttons"**
-above for the full explanation.
+above for the full explanation. A `[job:...]` section with a missing or
+unreadable `expect_every` or `grace` is skipped the same way, with a
+`[jobs] ignoring ...` line.
 
 ---
 
@@ -825,13 +942,14 @@ healthy link that is actually down.
 
 ---
 
-### The database (3 tables in `data.db`)
+### The database (4 tables in `data.db`)
 
 | Table | One row means | Used for |
 |---|---|---|
 | `links` | one tracked link (name, short name, destination, enabled) | the list you manage |
 | `daily_hits` | "link X was clicked N times by IP Y on day Z" | clicks today/total, **people** counts (unique IPs), the 14-day chart |
 | `checks` | one health check result (ok?, HTTP code, milliseconds) | Online/Down status + response time (kept 30 days) |
+| `job_runs` | one report from a scheduled job (start, finish, exit code, host, end of its output) | the Jobs view and each job's page (kept 90 days). Runs are stored in the `data.db` of the dashboard that **received** them, so moving a job to another dashboard starts its history from zero |
 
 Storing clicks per **day + IP** (instead of one row per click) keeps the
 database tiny forever, while still answering every question the dashboard
@@ -848,8 +966,11 @@ daily chart (group by day).
 | `collector.py` | Health checks (ping every link, save status + speed) |
 | `runner.py` | Starts the app behind a link — reads `[process:...]`, launches it detached |
 | `db.py` | Database (SQLite) — tables and click recording |
+| `jobs.py` | Scheduled jobs: reads the `[job:...]` sections and works out Passing / Failed / Overdue |
+| `reporter/report.py` | Copied to (or run on) the machine that runs a job. Runs the job and reports the result to the dashboard. Standard library only |
+| `reporter/check_running.py` | For a job that never finishes: exit 0 if a given script is still running, 1 if not. Run through `report.py` on a timer |
 | `sample_data.py` | Demo data for local testing only |
-| `config.ini` | All settings (port, intervals, sample mode, start commands) |
+| `config.ini` | All settings (port, intervals, sample mode, start commands, scheduled jobs) |
 | `data.db` | The database file — **this is your data; back it up** |
 | `logs/` | What each started app printed — created on the first Start — plus `dashboard-service.log`, the dashboard's own output when it runs as a service. Not backed up |
 | `install-service.ps1` | Installs (or with `-Uninstall`, removes) the `pck-dashboard` Windows service with NSSM. Run as Administrator |
@@ -871,6 +992,10 @@ history are all inside this one file).
 | Service won't start / stops right away | Usually the account password changed — update it (see "The account" under **Running as a Windows service**). Otherwise the reason is at the bottom of `logs\dashboard-service.log` |
 | Service says Running but the page doesn't open | Read `logs\dashboard-service.log` for a Python error, and check nothing else holds port 7090 (`netstat -ano \| findstr :7090`) |
 | "Port already in use" when running `py app.py` by hand | The service is already running the dashboard. Use the service, or `Stop-Service pck-dashboard` first to debug in a terminal |
+| A `config.ini` change does not show after `Restart-Service` | A copy started by hand may also be on port 7090 and answering with the old settings. Windows does not always refuse the second copy. Find it with the command under **"Day to day"** and stop it |
+| `Restart-Service pck-dashboard` hangs at "Waiting for service ... to stop" | The service is stuck in *Stop Pending*. Stop its `nssm.exe` process, then run `Start-Service pck-dashboard` (see **"Day to day"**) |
+| A job shows **Overdue** but the task did run | The report did not arrive. Read `report_errors.log` in the task's **Start in** folder. Check the task's `--url` (the server is `http://192.168.1.92:7090`, not `127.0.0.1`), and check that the slug matches a `[job:...]` section on the **server**. An unknown slug gets 404 |
+| Outlook Mail Watcher shows **Failed** with `could not list processes` | Known issue: WMI refuses the process lookup under Task Scheduler (`0x8007000e`). See **"Scheduled jobs"** |
 | Restarting the service killed all the apps | `AppKillProcessTree` is not `0`. Check with `C:\Tools\nssm\nssm.exe get pck-dashboard AppKillProcessTree`; set it with `... set pck-dashboard AppKillProcessTree 0`. Needs NSSM 2.24-101 or later |
 | "Port already in use" error at start | See "How to check and change the port" above |
 | Link shows Down but works in browser | The server pings the **destination URL** directly — make sure that URL is reachable *from the server itself*, not only from your PC. How to test: **"Apps on other servers"** |

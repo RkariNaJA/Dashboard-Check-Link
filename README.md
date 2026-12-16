@@ -81,7 +81,9 @@ uptime, a strip of the last 48 health checks, clicks per day and the recent chec
 
 The **Jobs** switch at the top turns the same page into the scheduled-jobs view: how many jobs are
 passing, a donut, and one card per job with its last run, how long it took, when it is next
-expected and its exit code.
+expected and its exit code. Click a job for its run history and what it printed. A job can run on
+any machine, including someone's own PC: it reports to the dashboard after each run, and the
+dashboard never connects to the job's machine.
 
 The page refreshes itself every minute (never while a pop-up is open), and **Check now** forces an
 immediate health check.
@@ -102,6 +104,13 @@ immediate health check.
   its status, plus **Start all down** to bring everything back in one click. It refuses to start
   something that is already answering, so you can never end up with two copies fighting over the
   same port.
+- **Scheduled jobs, not only web apps.** A Windows Scheduled Task runs its job through
+  `reporter/report.py`, which sends the exit code and the end of the output to the dashboard.
+  The job shows **Failed** when it exits with an error. It shows **Overdue** when no report
+  arrives in time, which also catches a task that stopped running or a PC that was off. For a
+  program that runs all day and never finishes, `reporter/check_running.py` reports every 30
+  minutes whether it is still alive. Only the standard library is used, so the job's machine needs
+  no extra packages.
 - **Pause without breaking bookmarks** — a paused link stops counting and checking but keeps
   forwarding, so nobody's saved link dies.
 - **Tiny, backup-friendly storage** — one SQLite file, `data.db`. Storing one row per day + IP
@@ -169,10 +178,11 @@ the real server.
 | **The app** | [`app.py`](app.py) — pages, the `/go/<slug>` counting redirect, the scheduler |
 | **Health checks** | [`collector.py`](collector.py) — pings every link, saves status + response time |
 | **Start / Restart buttons** | [`runner.py`](runner.py) — launches the app behind a link, detached, output to `logs/`; with a `port` it refuses to start over an old copy, and Restart stops that copy first |
-| **Storage** | [`db.py`](db.py) — 3 tables: `links`, `daily_hits` (per day + IP), `checks` (kept 30 days) |
+| **Scheduled jobs** | [`jobs.py`](jobs.py) reads the `[job:...]` sections and works out Passing / Failed / Overdue. [`reporter/report.py`](reporter/report.py) runs a job and reports it to `POST /jobs/<slug>/report`. [`reporter/check_running.py`](reporter/check_running.py) checks whether a long-running script is still alive |
+| **Storage** | [`db.py`](db.py) — `links`, `daily_hits` (per day + IP), `checks` (kept 30 days), `job_runs` (kept 90 days) |
 | **Look and feel** | [`static/`](static) — `tokens.css` (colours, glass surfaces, corners), `style.css` (glass header, page hero, cards, forms, buttons), `components.css` (dashboard hero, donut, group cards, tiles, tables), `detail.css` (the pop-up) |
 | **Motion** | [`static/motion.css`](static/motion.css) + [`static/motion.js`](static/motion.js) — the lit field, bubbles, status orbs, donut tilt and the Links/Jobs switch, driven by `static/vendor/gsap.min.js` |
-| **Settings** | [`config.ini`](config.ini) — port, check interval, timeout, SSL verification, sample mode, start commands |
+| **Settings** | [`config.ini`](config.ini) — port, check interval, timeout, SSL verification, sample mode, start commands, scheduled jobs |
 | **Tests** | [`tests/`](tests) — `python -m pytest tests/` (the launcher tests spawn real processes) |
 
 Default port is **7090** (8080 is taken by another app on the dev machine). Changing the port
@@ -184,8 +194,8 @@ changes every short link, so pick it before sharing links with people.
 
 **[docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md)** — the full guide: adding and checking
 links, changing the port (and checking it is free), opening the firewall, deploying to the server,
-starting automatically after a reboot, every `config.ini` setting, how the counting and health
-checks work internally, the database design, and troubleshooting.
+starting automatically after a reboot, the scheduled jobs we monitor, every `config.ini` setting,
+how the counting and health checks work internally, the database design, and troubleshooting.
 
 ---
 
